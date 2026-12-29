@@ -4,7 +4,7 @@
 
 Caffdef is a web application designed to help coffee lovers understand and manage their caffeine consumption.
 
-**Live Demo:** https://caffdef-27861.web.app/
+**Live Demo:** [https://caffdef-27861.web.app/](https://caffdef-27861.web.app)
 
 ## ✨ Features
 
