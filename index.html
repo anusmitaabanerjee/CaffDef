@@ -75,6 +75,7 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
     .google-btn:hover { background: #faf8f5; }
+    .google-btn:disabled { opacity: 0.6; cursor: wait; }
 
     .local-gmail-box {
       margin-top: 12px;
@@ -604,6 +605,7 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    .inline-form button:disabled { opacity: 0.6; cursor: wait; }
 
     .req-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .btn-accept {
@@ -788,16 +790,16 @@
     <section id="authScreen" class="card">
       <h2>Sign In</h2>
       <p class="subtitle">Sign in to save your intake and connect with your CaffBuddies.</p>
-      <span id="authModePill" class="mode-pill">Local Account Mode (VS Code Ready)</span>
+      <span id="authModePill" class="mode-pill">Connecting...</span>
 
-      <button type="button" class="google-btn" onclick="handleGoogleSignInClick()">
+      <button type="button" id="googleAuthBtn" class="google-btn" onclick="handleGoogleSignInClick()">
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
           <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
         </svg>
-        <span>Continue with Gmail / Google</span>
+        <span id="googleAuthBtnText">Continue with Gmail / Google</span>
       </button>
 
       <div id="localGmailBox" class="local-gmail-box hidden">
@@ -1218,7 +1220,7 @@
               <span class="at-prefix">@</span>
               <input type="text" id="buddyUsernameInput" placeholder="friend_username" maxlength="20" required />
             </div>
-            <button type="submit">Send Request</button>
+            <button type="submit" id="buddySendBtn">Send Request</button>
           </form>
 
           <div id="buddyFeedback" class="hidden"></div>
@@ -1336,6 +1338,9 @@
     const LOCAL_BUDDIES_KEY = 'caffeine_local_buddies_v1';
 
     let authMode = 'signin';
+    let isAuthBusy = false;
+    let lastSignupAttempt = false;
+    let firebaseReadyPromise = null;
     let fbAuth = null;
     let fbAuthMod = null;
     let fbDb = null;
@@ -1354,6 +1359,7 @@
     let unsubBuddies = null;
     let friendUnsubs = {};
     let activeTickerId = null;
+    let lastCloudSyncError = null;
 
     function getUserKeys() {
       const uid = currentUser ? currentUser.uid : 'guest';
@@ -1367,9 +1373,31 @@
       };
     }
 
+    function withTimeout(promise, ms = 5000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), ms))
+      ]);
+    }
+
+    function formatFirestoreError(err) {
+      const code = err && err.code ? err.code : '';
+      const msg = err && err.message ? err.message : '';
+      if (code === 'permission-denied' || msg.includes('Missing or insufficient permissions')) {
+        return 'Firestore permission denied. Open Firebase Console → Firestore Database → Rules and allow authenticated reads/writes.';
+      }
+      if (code === 'unavailable' || msg.includes('offline') || msg.includes('timed out')) {
+        return 'Could not reach Firestore. Check your internet connection or verify Firestore Database is created in Firebase Console.';
+      }
+      return msg || 'Firestore request failed.';
+    }
+
     // Elements
     const authScreen = document.getElementById('authScreen');
     const authError = document.getElementById('authError');
+    const emailAuthBtn = document.getElementById('emailAuthBtn');
+    const googleAuthBtn = document.getElementById('googleAuthBtn');
+    const googleAuthBtnText = document.getElementById('googleAuthBtnText');
     const localGmailBox = document.getElementById('localGmailBox');
     const localGmailForm = document.getElementById('localGmailForm');
     const emailAuthForm = document.getElementById('emailAuthForm');
@@ -1424,7 +1452,7 @@
           fbDbMod.collection(fbDb, 'users'),
           fbDbMod.where('username', '==', username)
         );
-        const snap = await fbDbMod.getDocs(q);
+        const snap = await withTimeout(fbDbMod.getDocs(q), 5000);
         for (const d of snap.docs) {
           if (d.id !== currentUser.uid) return false;
         }
@@ -1458,12 +1486,39 @@
       authError.classList.add('hidden');
     }
 
+    function formatAuthError(err) {
+      const code = err && err.code ? err.code : '';
+      if (code === 'auth/email-already-in-use') return 'An account with this email already exists. Switch to "Sign In" above.';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return 'Invalid email or password.';
+      }
+      if (code === 'auth/weak-password') return 'Password must be at least 6 characters.';
+      if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+      if (code === 'auth/popup-closed-by-user') return 'Google sign-in popup was closed before finishing.';
+      if (code === 'auth/too-many-requests') return 'Too many attempts. Please wait a moment and try again.';
+      return err && err.message ? err.message : 'Authentication failed.';
+    }
+
+    function setAuthLoading(loading, labelText = '') {
+      isAuthBusy = loading;
+      emailAuthBtn.disabled = loading;
+      googleAuthBtn.disabled = loading;
+      if (loading) {
+        if (labelText.includes('Google')) googleAuthBtnText.textContent = labelText;
+        else emailAuthBtn.textContent = labelText || 'Please wait...';
+      } else {
+        googleAuthBtnText.textContent = 'Continue with Gmail / Google';
+        emailAuthBtn.textContent = authMode === 'signin' ? 'Sign In with Email' : 'Create Account';
+      }
+    }
+
     function setAuthTab(mode) {
+      if (isAuthBusy) return;
       authMode = mode;
       clearAuthError();
       document.getElementById('authTabSignIn').classList.toggle('active', mode === 'signin');
       document.getElementById('authTabSignUp').classList.toggle('active', mode === 'signup');
-      document.getElementById('emailAuthBtn').textContent =
+      emailAuthBtn.textContent =
         mode === 'signin' ? 'Sign In with Email' : 'Create Account';
     }
 
@@ -1472,16 +1527,24 @@
     }
 
     async function handleGoogleSignInClick() {
+      if (isAuthBusy) return;
       clearAuthError();
-      if (FIREBASE_CONFIG && fbAuth && fbAuthMod) {
+      if (FIREBASE_CONFIG) {
+        setAuthLoading(true, 'Signing in with Google...');
         try {
-          const provider = new fbAuthMod.GoogleAuthProvider();
-          provider.setCustomParameters({ prompt: 'select_account' });
-          await fbAuthMod.signInWithPopup(fbAuth, provider);
+          await firebaseReadyPromise;
+          if (fbAuth && fbAuthMod) {
+            const provider = new fbAuthMod.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            await fbAuthMod.signInWithPopup(fbAuth, provider);
+            return;
+          }
         } catch (err) {
-          showAuthError(err.message || 'Google Sign-In failed.');
+          setAuthLoading(false);
+          showAuthError(formatAuthError(err));
+          return;
         }
-        return;
+        setAuthLoading(false);
       }
 
       localGmailBox.classList.toggle('hidden');
@@ -1524,21 +1587,31 @@
 
     emailAuthForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isAuthBusy) return;
       clearAuthError();
       const email = document.getElementById('authEmail').value.trim().toLowerCase();
       const password = document.getElementById('authPassword').value;
 
-      if (FIREBASE_CONFIG && fbAuth && fbAuthMod) {
+      if (FIREBASE_CONFIG) {
+        lastSignupAttempt = (authMode === 'signup');
+        setAuthLoading(true, authMode === 'signup' ? 'Creating account...' : 'Signing in...');
         try {
-          if (authMode === 'signup') {
-            await fbAuthMod.createUserWithEmailAndPassword(fbAuth, email, password);
-          } else {
-            await fbAuthMod.signInWithEmailAndPassword(fbAuth, email, password);
+          await firebaseReadyPromise;
+          if (fbAuth && fbAuthMod) {
+            if (authMode === 'signup') {
+              await fbAuthMod.createUserWithEmailAndPassword(fbAuth, email, password);
+            } else {
+              await fbAuthMod.signInWithEmailAndPassword(fbAuth, email, password);
+            }
+            return;
           }
         } catch (err) {
-          showAuthError(err.message || 'Authentication failed.');
+          lastSignupAttempt = false;
+          setAuthLoading(false);
+          showAuthError(formatAuthError(err));
+          return;
         }
-        return;
+        setAuthLoading(false);
       }
 
       const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY)) || {};
@@ -1586,8 +1659,10 @@
     function showAuthScreen() {
       cleanupBuddyListeners();
       if (activeTickerId) { clearInterval(activeTickerId); activeTickerId = null; }
+      setAuthLoading(false);
       currentUser = null;
       profile = null;
+      lastCloudSyncError = null;
       authScreen.classList.remove('hidden');
       userBar.classList.add('hidden');
       usernameScreen.classList.add('hidden');
@@ -1623,6 +1698,11 @@
     }
 
     async function onUserSignedIn(user) {
+      setAuthLoading(false);
+      const isFreshSignup = lastSignupAttempt;
+      lastSignupAttempt = false;
+      lastCloudSyncError = null;
+
       currentUser = {
         uid: user.uid,
         email: (user.email || '').toLowerCase(),
@@ -1638,22 +1718,6 @@
       achievementsData = JSON.parse(localStorage.getItem(keys.ACH_KEY)) || { unlocked: {}, triedMethods: [] };
       loadRecentCups(keys);
 
-      if (fbDb && fbDbMod && (!profile || !profile.username)) {
-        try {
-          const userSnap = await fbDbMod.getDoc(fbDbMod.doc(fbDb, 'users', currentUser.uid));
-          if (userSnap.exists() && userSnap.data().username) {
-            if (profile) {
-              profile.username = userSnap.data().username;
-              localStorage.setItem(keys.PROFILE_KEY, JSON.stringify(profile));
-            } else {
-              currentUser.existingCloudUsername = userSnap.data().username;
-            }
-          }
-        } catch (err) {
-          console.warn('Could not check cloud user:', err.message);
-        }
-      }
-
       authScreen.classList.add('hidden');
       userBar.classList.remove('hidden');
       updateUserBarDisplay();
@@ -1663,10 +1727,39 @@
         subscribeCaffBuddies();
         switchTab('today');
         showMain();
-      } else if (profile && !profile.username) {
+        return;
+      }
+
+      if (profile && !profile.username) {
         showUsernameScreen();
       } else {
         showSetup();
+      }
+
+      if (!isFreshSignup && fbDb && fbDbMod) {
+        try {
+          const userSnap = await withTimeout(fbDbMod.getDoc(fbDbMod.doc(fbDb, 'users', currentUser.uid)), 2500);
+          if (userSnap.exists() && userSnap.data().username) {
+            const cloudUsername = userSnap.data().username;
+            if (profile) {
+              profile.username = cloudUsername;
+              localStorage.setItem(keys.PROFILE_KEY, JSON.stringify(profile));
+              updateUserBarDisplay();
+              syncTodayToWeekly();
+              subscribeCaffBuddies();
+              switchTab('today');
+              showMain();
+            } else {
+              currentUser.existingCloudUsername = cloudUsername;
+              const setupInput = document.getElementById('setupUsername');
+              if (setupInput && (!setupInput.value || setupInput.value === suggestUsernameFromEmail(currentUser.email))) {
+                setupInput.value = cloudUsername;
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Background cloud user check:', err.message);
+        }
       }
     }
 
@@ -1712,7 +1805,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = 'Checking username...';
+      btn.textContent = 'Saving username...';
       try {
         const available = await isUsernameAvailable(username);
         if (!available) {
@@ -1725,12 +1818,13 @@
         profile.username = username;
         localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
         updateUserBarDisplay();
+        await withTimeout(syncUserStatsToDirectory(), 2500).catch(() => {});
         syncTodayToWeekly();
         subscribeCaffBuddies();
         switchTab('today');
         showMain();
       } catch (err) {
-        errEl.textContent = 'Error saving username: ' + err.message;
+        errEl.textContent = formatFirestoreError(err);
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -1813,7 +1907,6 @@
       const saved = JSON.parse(localStorage.getItem(keys.RECENT_KEY)) || [];
       const valid = saved.filter(c => c.timestamp && c.timestamp >= cutoff);
 
-      // Ensure today's cups are represented if migrating
       dailyData.cups.forEach(c => {
         const ts = getCupTimestamp(c, dailyData.dateKey);
         c.timestamp = ts;
@@ -1865,7 +1958,9 @@
       if (fbDb && fbDbMod) {
         try {
           await fbDbMod.setDoc(fbDbMod.doc(fbDb, 'users', currentUser.uid), payload, { merge: true });
+          lastCloudSyncError = null;
         } catch (err) {
+          lastCloudSyncError = err;
           console.warn('Firestore user sync:', err.message);
         }
       }
@@ -1894,11 +1989,8 @@
           syncFriendListeners();
           evaluateAchievements();
           renderCaffBuddies();
-        }, () => {
-          showBuddyFeedback(
-            'Firestore not enabled yet. In Firebase Console go to Firestore Database → Create database (Test mode).',
-            true
-          );
+        }, (err) => {
+          showBuddyFeedback(formatFirestoreError(err), true);
         });
       } else {
         loadLocalBuddies();
@@ -1956,6 +2048,7 @@
 
     document.getElementById('buddyRequestForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const sendBtn = document.getElementById('buddySendBtn');
       const targetUsername = normalizeUsername(document.getElementById('buddyUsernameInput').value);
 
       if (!isValidUsername(targetUsername)) {
@@ -1968,13 +2061,28 @@
         return;
       }
 
-      if (fbDb && fbDbMod) {
+      if (FIREBASE_CONFIG) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending...';
         try {
+          await firebaseReadyPromise;
+          if (!fbDb || !fbDbMod) {
+            showBuddyFeedback('Cloud database is not connected right now.', true);
+            return;
+          }
+
+          // Ensure current user is also synced so friend can see & accept
+          await withTimeout(syncUserStatsToDirectory(), 4000);
+          if (lastCloudSyncError) {
+            showBuddyFeedback(formatFirestoreError(lastCloudSyncError), true);
+            return;
+          }
+
           const uq = fbDbMod.query(
             fbDbMod.collection(fbDb, 'users'),
             fbDbMod.where('username', '==', targetUsername)
           );
-          const snap = await fbDbMod.getDocs(uq);
+          const snap = await withTimeout(fbDbMod.getDocs(uq), 6000);
           if (snap.empty) {
             showBuddyFeedback(`No user found with @${targetUsername}. Make sure they signed in and picked a username!`, true);
             return;
@@ -1983,7 +2091,7 @@
           const targetUser = snap.docs[0].data();
           const pairId = [currentUser.uid, targetUser.uid].sort().join('__');
           const connRef = fbDbMod.doc(fbDb, 'caffBuddies', pairId);
-          const existingSnap = await fbDbMod.getDoc(connRef);
+          const existingSnap = await withTimeout(fbDbMod.getDoc(connRef), 6000);
 
           if (existingSnap.exists()) {
             const existing = existingSnap.data();
@@ -1995,13 +2103,13 @@
               showBuddyFeedback(`CaffBuddy request already sent to @${targetUser.username}.`);
               return;
             }
-            await fbDbMod.setDoc(connRef, { status: 'accepted', updatedAt: Date.now() }, { merge: true });
+            await withTimeout(fbDbMod.setDoc(connRef, { status: 'accepted', updatedAt: Date.now() }, { merge: true }), 6000);
             showBuddyFeedback(`@${targetUser.username} had already sent you a request — you are now CaffBuddies!`);
             document.getElementById('buddyUsernameInput').value = '';
             return;
           }
 
-          await fbDbMod.setDoc(connRef, {
+          await withTimeout(fbDbMod.setDoc(connRef, {
             pairId,
             participants: [currentUser.uid, targetUser.uid],
             senderUid: currentUser.uid,
@@ -2011,12 +2119,15 @@
             status: 'pending',
             createdAt: Date.now(),
             updatedAt: Date.now()
-          });
+          }), 6000);
 
           document.getElementById('buddyUsernameInput').value = '';
           showBuddyFeedback(`CaffBuddy request sent to @${targetUser.username}!`);
         } catch (err) {
-          showBuddyFeedback(err.message || 'Could not send request.', true);
+          showBuddyFeedback(formatFirestoreError(err), true);
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Send Request';
         }
         return;
       }
@@ -2067,30 +2178,38 @@
     });
 
     async function acceptBuddyRequest(pairId) {
-      if (fbDb && fbDbMod) {
-        await fbDbMod.setDoc(
-          fbDbMod.doc(fbDb, 'caffBuddies', pairId),
-          { status: 'accepted', updatedAt: Date.now() },
-          { merge: true }
-        );
-      } else {
-        const all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
-        const item = all.find(c => c.pairId === pairId);
-        if (item) { item.status = 'accepted'; item.updatedAt = Date.now(); }
-        localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
-        loadLocalBuddies();
+      try {
+        if (fbDb && fbDbMod) {
+          await withTimeout(fbDbMod.setDoc(
+            fbDbMod.doc(fbDb, 'caffBuddies', pairId),
+            { status: 'accepted', updatedAt: Date.now() },
+            { merge: true }
+          ), 6000);
+        } else {
+          const all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
+          const item = all.find(c => c.pairId === pairId);
+          if (item) { item.status = 'accepted'; item.updatedAt = Date.now(); }
+          localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
+          loadLocalBuddies();
+        }
+        showBuddyFeedback('CaffBuddy request accepted!');
+      } catch (err) {
+        showBuddyFeedback(formatFirestoreError(err), true);
       }
-      showBuddyFeedback('CaffBuddy request accepted!');
     }
 
     async function removeBuddyConnection(pairId) {
-      if (fbDb && fbDbMod) {
-        await fbDbMod.deleteDoc(fbDbMod.doc(fbDb, 'caffBuddies', pairId));
-      } else {
-        let all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
-        all = all.filter(c => c.pairId !== pairId);
-        localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
-        loadLocalBuddies();
+      try {
+        if (fbDb && fbDbMod) {
+          await withTimeout(fbDbMod.deleteDoc(fbDbMod.doc(fbDb, 'caffBuddies', pairId)), 6000);
+        } else {
+          let all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
+          all = all.filter(c => c.pairId !== pairId);
+          localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
+          loadLocalBuddies();
+        }
+      } catch (err) {
+        showBuddyFeedback(formatFirestoreError(err), true);
       }
     }
 
@@ -2098,6 +2217,9 @@
       if (!currentUser || !profile || !profile.username) return;
 
       document.getElementById('myBuddyUsername').textContent = `@${profile.username}`;
+      if (lastCloudSyncError) {
+        showBuddyFeedback(formatFirestoreError(lastCloudSyncError), true);
+      }
 
       const incoming = buddyConnections.filter(c => c.status === 'pending' && c.receiverUid === currentUser.uid);
       const sent = buddyConnections.filter(c => c.status === 'pending' && c.senderUid === currentUser.uid);
@@ -2296,8 +2418,6 @@
     function getNextBedtimeDate(now = new Date()) {
       const [hh, mm] = (sleepPrefs.bedtime || '23:00').split(':').map(Number);
       const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-      // If current time is already past today's bedtime:
-      // Check if it's late night right after bedtime (within 3.5 hrs) -> show "past bedtime"
       const diffMs = target.getTime() - now.getTime();
       if (diffMs < -3.5 * 3600 * 1000) {
         target.setDate(target.getDate() + 1);
@@ -2314,7 +2434,6 @@
       const halfLifeMs = (sleepPrefs.halfLifeHours || 5) * 3600 * 1000;
       let total = 0;
 
-      // Sum from rolling 48h cups (includes today's cups & any recent cups from yesterday)
       const seen = new Set();
       recentCups.forEach(c => {
         if (!c.timestamp || c.timestamp > targetMs) return;
@@ -2324,7 +2443,6 @@
         total += c.caffeine * Math.pow(0.5, elapsed / halfLifeMs);
       });
 
-      // Fallback ensure any today cup not yet in recentCups is included
       dailyData.cups.forEach(c => {
         const ts = getCupTimestamp(c, dailyData.dateKey);
         if (ts > targetMs) return;
@@ -2340,7 +2458,6 @@
 
     function findClearTimeMs(startMs, thresholdMg = 25) {
       if (getRemainingCaffeineAt(startMs) < thresholdMg) return startMs;
-      // Step in 15-min increments up to 36h
       const step = 15 * 60 * 1000;
       for (let t = startMs + step; t <= startMs + 36 * 3600 * 1000; t += step) {
         if (getRemainingCaffeineAt(t) < thresholdMg) return t;
@@ -2410,7 +2527,6 @@
       sleepBadge.textContent = risk.label;
       sleepBadge.style.backgroundColor = risk.color;
 
-      // Cutoff recommendation for usual cup (target <50 mg at bedtime)
       const usualMg = profile ? profile.caffeine : 100;
       const hoursNeededFor50 = usualMg > 50
         ? halfLife * Math.log2(usualMg / 50)
@@ -2418,7 +2534,6 @@
       const cutoffHours = Math.max(6, Math.round(hoursNeededFor50 * 2) / 2);
       const cutoffDate = new Date(bedtimeMs - cutoffHours * 3600 * 1000);
 
-      // What if user takes 1 usual cup right now?
       let extraCupAdvice = '';
       if (!isPastBedtime && profile) {
         const hoursLeft = Math.max(0, (bedtimeMs - nowMs) / (3600 * 1000));
@@ -2519,7 +2634,6 @@
       const activeDays = getAllActiveDaysSet();
       const todayKey = toLocalDateKey(new Date());
 
-      // Current streak (includes today if logged; otherwise checks from yesterday so morning isn't broken)
       let current = 0;
       const cursor = new Date();
       if (!activeDays.has(todayKey)) {
@@ -2530,7 +2644,6 @@
         cursor.setDate(cursor.getDate() - 1);
       }
 
-      // Best streak across history
       const sorted = Array.from(activeDays).sort();
       let best = 0;
       let run = 0;
@@ -2546,7 +2659,6 @@
         prevTime = t;
       });
 
-      // Balanced days (<=400 mg with >=1 cup)
       let balancedDays = 0;
       let totalCupsEver = 0;
       Object.values(weeklyHistory).forEach(wk => {
@@ -2567,7 +2679,6 @@
       const { ACH_KEY } = getUserKeys();
       const stats = computeStreakStats();
 
-      // Gather tried brew methods
       const methods = new Set(achievementsData.triedMethods || []);
       if (profile.brewMethod) methods.add(profile.brewMethod);
       dailyData.cups.forEach(c => { if (c.brewMethod) methods.add(c.brewMethod); });
@@ -2657,7 +2768,6 @@
 
       const insights = [];
 
-      // 1. Peak Day & Lightest Active Day
       let peak = activeBars[0];
       let lightest = activeBars[0];
       activeBars.forEach(b => {
@@ -2674,7 +2784,6 @@
             : '.')
       });
 
-      // 2. Weekday vs Weekend pattern
       const weekdayActive = dayBars.slice(0, 5).filter(b => b.totalMg > 0);
       const weekendActive = dayBars.slice(5, 7).filter(b => b.totalMg > 0);
       if (weekdayActive.length > 0 && weekendActive.length > 0) {
@@ -2689,7 +2798,6 @@
         insights.push({ icon: '🗓️', html: msg });
       }
 
-      // 3. Time-of-day pattern from tracked cups
       let morning = 0, afternoon = 0, evening = 0;
       Object.values(currentWeek.days || {}).forEach(d => {
         morning += d.morningCups || 0;
@@ -2708,7 +2816,6 @@
         insights.push({ icon: '⏰', html: timeNote });
       }
 
-      // 4. Week-over-week comparison
       const prevMon = new Date(bounds.monday);
       prevMon.setDate(prevMon.getDate() - 7);
       const prevWeekKey = toLocalDateKey(prevMon);
@@ -2730,7 +2837,6 @@
         }
       }
 
-      // 5. Guideline check
       const overLimitDays = activeBars.filter(b => b.totalMg > 400).length;
       const withinLimitDays = activeBars.length - overLimitDays;
       insights.push({
@@ -2822,7 +2928,9 @@
 
       if (tab === 'today') renderTracker();
       else if (tab === 'weekly') renderWeekly();
-      else renderCaffBuddies();
+      else {
+        syncUserStatsToDirectory().then(() => renderCaffBuddies());
+      }
     }
 
     function showSetup() {
@@ -2881,7 +2989,7 @@
       }
 
       btn.disabled = true;
-      btn.textContent = 'Checking username...';
+      btn.textContent = 'Saving profile...';
       try {
         const available = await isUsernameAvailable(username);
         if (!available) {
@@ -2893,11 +3001,12 @@
         const { PROFILE_KEY } = getUserKeys();
         profile = buildCupStats({ brewMethod, brewStrength, cupSize, spoons, shots, username });
         localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        await withTimeout(syncUserStatsToDirectory(), 2500).catch(() => {});
         subscribeCaffBuddies();
         switchTab('today');
         showMain();
       } catch (err) {
-        errEl.textContent = 'Error saving profile: ' + err.message;
+        errEl.textContent = formatFirestoreError(err);
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -3047,7 +3156,6 @@
       dailyData.cups.push(entry);
       dailyData.cups.sort((a, b) => getCupTimestamp(b, todayKey) - getCupTimestamp(a, todayKey));
 
-      // Maintain 48h rolling cups list for accurate half-life tracking
       const cutoff = Date.now() - 48 * 3600 * 1000;
       recentCups = recentCups.filter(c => c.timestamp >= cutoff);
       recentCups.push({ timestamp: customTimestamp, caffeine: cupStats.caffeine, dateKey: todayKey });
@@ -3252,36 +3360,45 @@
     }
 
     // ---------------- BOOTSTRAP ----------------
-    async function bootApp() {
+    function bootApp() {
       if (FIREBASE_CONFIG) {
-        try {
-          const appMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js');
-          fbAuthMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
-          fbDbMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+        firebaseReadyPromise = (async () => {
+          try {
+            const [appMod, authMod, dbMod] = await Promise.all([
+              import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+              import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+              import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')
+            ]);
 
-          const app = appMod.initializeApp(FIREBASE_CONFIG);
-          fbAuth = fbAuthMod.getAuth(app);
-          fbDb = fbDbMod.getFirestore(app);
+            fbAuthMod = authMod;
+            fbDbMod = dbMod;
 
-          document.getElementById('authModePill').textContent = 'Connected to Google / Firebase Auth + Firestore';
+            const app = appMod.initializeApp(FIREBASE_CONFIG);
+            fbAuth = fbAuthMod.getAuth(app);
+            fbDb = fbDbMod.getFirestore(app, 'default');
 
-          fbAuthMod.onAuthStateChanged(fbAuth, (user) => {
-            if (user) {
-              onUserSignedIn({
-                uid: user.uid,
-                email: user.email,
-                provider: 'firebase'
-              });
-            } else {
-              showAuthScreen();
-            }
-          });
-          return;
-        } catch (err) {
-          showAuthError('Could not load Firebase: ' + err.message);
-        }
+            document.getElementById('authModePill').textContent = 'Connected to Google / Firebase Auth + Firestore';
+
+            fbAuthMod.onAuthStateChanged(fbAuth, (user) => {
+              if (user) {
+                onUserSignedIn({
+                  uid: user.uid,
+                  email: user.email,
+                  provider: 'firebase'
+                });
+              } else {
+                showAuthScreen();
+              }
+            });
+          } catch (err) {
+            document.getElementById('authModePill').textContent = 'Local Account Mode (Firebase unreachable)';
+            showAuthError('Could not load Firebase: ' + err.message);
+          }
+        })();
+        return;
       }
 
+      document.getElementById('authModePill').textContent = 'Local Account Mode (VS Code Ready)';
       const savedSession = JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY));
       if (savedSession && savedSession.email) {
         onUserSignedIn(savedSession);
@@ -3292,5 +3409,6 @@
 
     bootApp();
   </script>
+  <script src="caffdef-fix.js"></script>
 </body>
 </html>
