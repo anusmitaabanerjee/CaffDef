@@ -22,7 +22,7 @@ Caffdef aims to make caffeine awareness simple, accessible and engaging.
 
 ## 🚀 Live Application
 
-https://caffdef-27861.web.app/
+[https://caffdef-27861.web.app/](https://caffdef-27861.web.app)
 
 ## 🛠️ Tech Stack
 
