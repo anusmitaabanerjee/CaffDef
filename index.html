@@ -1,0 +1,3296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CaffDef — Caffeine &amp; CaffBuddy Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --text: #2c1e16;
+      --muted: #7a6a60;
+      --accent: #6f4e37;
+      --low: #2e9e5b;
+      --med: #e69500;
+      --high: #d9383a;
+      --border: #e6dfd7;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(44, 30, 22, 0.05);
+    }
+
+    .hidden { display: none !important; }
+
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    h2 { margin: 0 0 6px; font-size: 1.08rem; }
+    .subtitle { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+    /* Auth Screen */
+    .google-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: #ffffff;
+      color: #1f1f1f;
+      border: 1px solid #d7cfc6;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+    .google-btn:hover { background: #faf8f5; }
+
+    .local-gmail-box {
+      margin-top: 12px;
+      padding: 14px;
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .saved-gmail-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .gmail-chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .gmail-chip:hover { background: #efe7dc; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 14px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .msg-error {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fdecec;
+      color: #a61f21;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .msg-success {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #eaf7ef;
+      color: #1f7a44;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .mode-pill {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: #f2ece3;
+      color: var(--accent);
+    }
+
+    /* User Bar */
+    .user-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.86rem;
+      gap: 10px;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+    .user-handle {
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .streak-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fff3e0;
+      color: #a65c00;
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .signout-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .signout-btn:hover { color: var(--high); border-color: #e8bcbc; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: #e9e1d6;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px 6px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(44, 30, 22, 0.08);
+    }
+    .notif-dot {
+      background: var(--high);
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin: 12px 0 6px;
+    }
+
+    input[type="number"], input[type="email"], input[type="password"], input[type="text"], input[type="time"], select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #fcfaf7;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .username-input-wrap {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fcfaf7;
+      overflow: hidden;
+    }
+    .at-prefix {
+      padding: 0 10px 0 12px;
+      font-weight: 800;
+      color: var(--muted);
+      background: #f3ede5;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      border-right: 1px solid var(--border);
+    }
+    .username-input-wrap input {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      outline: none;
+    }
+
+    .hint-text {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .presets { display: flex; gap: 6px; margin-top: 8px; }
+    .preset-btn {
+      flex: 1;
+      padding: 6px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: #faf6f0;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .preset-btn:hover { background: #efe7dc; }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-btn:hover { opacity: 0.93; }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px;
+      background: #f5efe6;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: #ece2d3; }
+
+    .add-cup-btn {
+      width: 100%;
+      padding: 18px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 6px 16px rgba(111, 78, 55, 0.24);
+      transition: transform 0.1s ease;
+    }
+    .add-cup-btn:active { transform: scale(0.98); }
+    .add-cup-sub { font-size: 0.82rem; font-weight: 500; opacity: 0.9; }
+
+    .change-cup-trigger {
+      width: 100%;
+      padding: 11px;
+      background: #ffffff;
+      color: var(--accent);
+      border: 1.5px dashed #c8b6a6;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .change-cup-trigger:hover { background: #faf6f0; }
+
+    .profile-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .link-btn {
+      background: #f5efe6;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .checkbox-row input { width: auto; margin: 0; }
+
+    .live-preview {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f9f5ef;
+      border-left: 4px solid var(--accent);
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+
+    /* Bar */
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 12px;
+    }
+    .total-mg { font-size: 2.1rem; font-weight: 800; line-height: 1.1; }
+    .cups-count { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      background: var(--low);
+      white-space: nowrap;
+    }
+    .badge-sm { padding: 4px 10px; font-size: 0.74rem; }
+
+    .bar-wrapper {
+      position: relative;
+      height: 24px;
+      background: #eee8e0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-wrapper.mini { height: 10px; margin-top: 8px; }
+    .zone-guide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      pointer-events: none;
+      opacity: 0.22;
+    }
+    .zone-guide div { flex: 1; border-right: 2px solid #fff; }
+    .zone-guide .z-low { background: var(--low); }
+    .zone-guide .z-med { background: var(--med); }
+    .zone-guide .z-high { background: var(--high); border-right: none; }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--low);
+      border-radius: 999px;
+      transition: width 0.35s ease, background-color 0.35s ease;
+      position: relative;
+      z-index: 1;
+    }
+
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .status-msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #faf7f2;
+      font-size: 0.86rem;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* Half-life & Sleep Card */
+    .sleep-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .metric-box {
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+    .metric-lbl { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .metric-val { font-size: 1.35rem; font-weight: 800; margin-top: 2px; }
+    .metric-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+    .decay-chart-wrap {
+      background: #fcfaf7;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 10px 6px;
+      margin-top: 8px;
+    }
+    .decay-chart-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .sleep-settings {
+      margin-top: 12px;
+      padding: 12px;
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .sleep-settings label { margin-top: 6px; font-size: 0.8rem; }
+    .sleep-settings input, .sleep-settings select { padding: 8px 10px; font-size: 0.9rem; }
+
+    /* History */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .reset-btn {
+      background: none;
+      border: none;
+      color: var(--high);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .log-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #faf7f2;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      gap: 10px;
+    }
+    .log-meta { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    .delete-cup {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px 8px;
+    }
+
+    /* CaffBuddy Styles */
+    .my-handle-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .inline-form .username-input-wrap { flex: 1; }
+    .inline-form button {
+      padding: 0 16px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .req-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-accept {
+      padding: 6px 11px;
+      background: var(--low);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-decline {
+      padding: 6px 10px;
+      background: #eee7df;
+      color: var(--text);
+      border: none;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .buddy-card {
+      padding: 14px;
+      background: #faf7f2;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .buddy-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .buddy-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+
+    /* Weekly Chart, Insights & Achievements */
+    .week-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    .stat-box {
+      background: #faf7f2;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 800; }
+    .stat-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .chart-7day {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 130px;
+      padding-top: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .day-mg { font-size: 0.68rem; font-weight: 700; color: var(--muted); }
+    .day-bar-track {
+      width: 100%;
+      max-width: 28px;
+      height: 80px;
+      background: #eee8e0;
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    .day-bar { width: 100%; border-radius: 8px; transition: height 0.3s ease; }
+    .day-labels-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+      text-align: center;
+    }
+    .day-name { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .day-name.today { color: var(--accent); font-weight: 800; text-decoration: underline; }
+
+    .insight-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #faf7f2;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+    .insight-icon {
+      font-size: 1.1rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .achievements-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .ach-badge {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #faf7f2;
+      opacity: 0.58;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .ach-badge.unlocked {
+      opacity: 1;
+      background: #f3faf5;
+      border-color: #b7e2c7;
+    }
+    .ach-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.1rem;
+    }
+    .ach-check {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--low);
+      background: #dff4e7;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .ach-title { font-size: 0.82rem; font-weight: 700; }
+    .ach-desc { font-size: 0.72rem; color: var(--muted); line-height: 1.3; }
+
+    .disclaimer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app">
+
+    <!-- APP HEADER -->
+    <header class="card" style="padding: 16px 20px;">
+      <h1 style="margin: 0 0 2px; font-size: 1.5rem; display: flex; align-items: center; gap: 8px;">
+        <svg width="26" height="26" viewBox="0 0 36 36" aria-hidden="true" style="flex-shrink: 0;">
+          <g transform="rotate(-25 18 18)">
+            <ellipse cx="18" cy="18" rx="11.5" ry="15.5" fill="#6f4e37" stroke="#3b2518" stroke-width="2"/>
+            <ellipse cx="13.2" cy="12" rx="2.6" ry="5" fill="#9a7154" opacity="0.65"/>
+            <path d="M18 3.5 C14.5 12, 21.5 24, 18 32.5" fill="none" stroke="#3b2518" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <span>Caffdef</span>
+      </h1>
+      <p class="subtitle">Your smart caffeine, sleep &amp; buddy tracker</p>
+    </header>
+
+    <!-- SIGN IN SCREEN -->
+    <section id="authScreen" class="card">
+      <h2>Sign In</h2>
+      <p class="subtitle">Sign in to save your intake and connect with your CaffBuddies.</p>
+      <span id="authModePill" class="mode-pill">Local Account Mode (VS Code Ready)</span>
+
+      <button type="button" class="google-btn" onclick="handleGoogleSignInClick()">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Continue with Gmail / Google</span>
+      </button>
+
+      <div id="localGmailBox" class="local-gmail-box hidden">
+        <div style="font-weight:700; font-size:0.88rem;">Enter your Gmail address</div>
+        <div id="savedGmailChips" class="saved-gmail-chips"></div>
+        <form id="localGmailForm">
+          <input type="email" id="localGmailInput" placeholder="yourname@gmail.com" style="margin-top:8px;" required />
+          <button type="submit" class="primary-btn" style="margin-top:10px; padding:10px;">Sign In with Gmail</button>
+        </form>
+      </div>
+
+      <div class="divider">or sign in with email</div>
+
+      <div class="tabs">
+        <button type="button" id="authTabSignIn" class="tab-btn active" onclick="setAuthTab('signin')">Sign In</button>
+        <button type="button" id="authTabSignUp" class="tab-btn" onclick="setAuthTab('signup')">Create Account</button>
+      </div>
+
+      <form id="emailAuthForm">
+        <label for="authEmail">Email Address</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" required />
+
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" placeholder="Minimum 6 characters" minlength="6" required />
+
+        <div id="authError" class="msg-error hidden"></div>
+
+        <button type="submit" id="emailAuthBtn" class="primary-btn">Sign In with Email</button>
+      </form>
+    </section>
+
+    <!-- SIGNED-IN USER HEADER BAR -->
+    <div id="userBar" class="user-bar hidden">
+      <div class="user-info">
+        <div id="userAvatar" class="avatar">U</div>
+        <div id="userHandleLabel" class="user-handle"></div>
+        <span id="headerStreakPill" class="streak-pill hidden">🔥 0d</span>
+      </div>
+      <button type="button" class="signout-btn" onclick="signOutUser()">Sign Out</button>
+    </div>
+
+    <!-- USERNAME-ONLY PICKER (For existing users who already set up their cup) -->
+    <section id="usernameScreen" class="card hidden">
+      <h1>🤝 Choose Your CaffBuddy Username</h1>
+      <p class="subtitle">Your friends will use this username to send you CaffBuddy requests instead of your email.</p>
+
+      <form id="usernameForm">
+        <label for="onlyUsernameInput">Username</label>
+        <div class="username-input-wrap">
+          <span class="at-prefix">@</span>
+          <input type="text" id="onlyUsernameInput" placeholder="e.g. anusmita" maxlength="20" required />
+        </div>
+        <div class="hint-text">3–20 characters: lowercase letters, numbers, or underscores (_)</div>
+
+        <div id="usernameError" class="msg-error hidden"></div>
+
+        <button type="submit" id="usernameSaveBtn" class="primary-btn">Save Username &amp; Continue</button>
+      </form>
+    </section>
+
+    <!-- ONE-TIME SETUP SCREEN (New users) -->
+    <section id="setupScreen" class="card hidden">
+      <h1>☕ Set Up Your Profile &amp; Cup</h1>
+      <p class="subtitle">Pick a username for CaffBuddy and set your usual brew &amp; cup details once.</p>
+
+      <form id="setupForm">
+        <label for="setupUsername">Choose Username (for CaffBuddy)</label>
+        <div class="username-input-wrap">
+          <span class="at-prefix">@</span>
+          <input type="text" id="setupUsername" placeholder="e.g. anusmita" maxlength="20" required />
+        </div>
+        <div class="hint-text">3–20 chars (letters, numbers, underscore)</div>
+
+        <div class="grid-2">
+          <div>
+            <label for="setupBrewMethod">Brew Method</label>
+            <select id="setupBrewMethod">
+              <option value="instant">Instant Coffee</option>
+              <option value="espresso">Espresso / Latte</option>
+              <option value="filter">Filter / Pour-Over</option>
+              <option value="coldbrew">Cold Brew</option>
+            </select>
+          </div>
+          <div>
+            <label for="setupBrewStrength">Brew Strength</label>
+            <select id="setupBrewStrength">
+              <option value="mild">Mild (0.8×)</option>
+              <option value="standard" selected>Standard (1.0×)</option>
+              <option value="strong">Strong (1.3×)</option>
+              <option value="extra">Extra Strong (1.5×)</option>
+            </select>
+          </div>
+        </div>
+
+        <label for="cupSize">Your Cup Size (ml)</label>
+        <input type="number" id="cupSize" value="200" placeholder="e.g., 200" min="20" max="1000" required />
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="setSetupCup(60)">60 ml</button>
+          <button type="button" class="preset-btn" onclick="setSetupCup(150)">150 ml</button>
+          <button type="button" class="preset-btn" onclick="setSetupCup(200)">200 ml</button>
+          <button type="button" class="preset-btn" onclick="setSetupCup(250)">250 ml</button>
+          <button type="button" class="preset-btn" onclick="setSetupCup(350)">350 ml</button>
+        </div>
+
+        <div id="setupSpoonsGroup">
+          <label for="spoons">Spoons of Coffee Added (tsp)</label>
+          <input type="number" id="spoons" value="1.5" placeholder="e.g., 1.5" step="0.5" min="0.5" max="10" />
+        </div>
+
+        <div id="setupShotsGroup" class="hidden">
+          <label for="setupShots">Espresso Shots</label>
+          <input type="number" id="setupShots" value="1" step="0.5" min="0.5" max="6" />
+          <div class="presets">
+            <button type="button" class="preset-btn" onclick="setSetupShots(1)">1 shot</button>
+            <button type="button" class="preset-btn" onclick="setSetupShots(2)">2 shots</button>
+            <button type="button" class="preset-btn" onclick="setSetupShots(3)">3 shots</button>
+          </div>
+        </div>
+
+        <div id="setupPreview" class="live-preview"></div>
+        <div id="setupError" class="msg-error hidden"></div>
+
+        <button type="submit" id="setupSubmitBtn" class="primary-btn">Save &amp; Start Tracking</button>
+      </form>
+    </section>
+
+    <!-- MAIN APP SCREEN -->
+    <section id="mainScreen" class="stack hidden">
+
+      <div class="tabs">
+        <button id="tabTodayBtn" class="tab-btn active" onclick="switchTab('today')">☕ Today</button>
+        <button id="tabWeeklyBtn" class="tab-btn" onclick="switchTab('weekly')">📊 Insights</button>
+        <button id="tabBuddyBtn" class="tab-btn" onclick="switchTab('buddy')">
+          <span>🤝 CaffBuddy</span>
+          <span id="buddyBadgeCount" class="notif-dot hidden">0</span>
+        </button>
+      </div>
+
+      <!-- TODAY VIEW -->
+      <div id="todayView" class="stack">
+
+        <div class="card profile-bar">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">☕ Your Usual Cup</div>
+            <div id="cupSummary" class="subtitle"></div>
+          </div>
+          <button class="link-btn" onclick="toggleChangeCup(true)">Change Cup</button>
+        </div>
+
+        <button class="add-cup-btn" onclick="addUsualCup()">
+          <span>+ I Took a Cup of Coffee</span>
+          <span id="addBtnSub" class="add-cup-sub"></span>
+        </button>
+
+        <button id="changeCupTrigger" class="change-cup-trigger" onclick="toggleChangeCup(true)">
+          🔄 Different Brew, Size, or Earlier Time?
+        </button>
+
+        <div id="changeCupPanel" class="card hidden">
+          <div class="panel-header">
+            <h2>🔄 Smart Cup Estimator</h2>
+            <button class="close-btn" onclick="toggleChangeCup(false)" title="Close">✕</button>
+          </div>
+          <p class="subtitle">Switch brew method, strength, cup size, or log an earlier cup today.</p>
+
+          <div class="grid-2">
+            <div>
+              <label for="altBrewMethod">Brew Method</label>
+              <select id="altBrewMethod">
+                <option value="instant">Instant Coffee</option>
+                <option value="espresso">Espresso / Latte</option>
+                <option value="filter">Filter / Pour-Over</option>
+                <option value="coldbrew">Cold Brew</option>
+              </select>
+            </div>
+            <div>
+              <label for="altBrewStrength">Brew Strength</label>
+              <select id="altBrewStrength">
+                <option value="mild">Mild (0.8×)</option>
+                <option value="standard">Standard (1.0×)</option>
+                <option value="strong">Strong (1.3×)</option>
+                <option value="extra">Extra Strong (1.5×)</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="altCupSize">Cup Size (ml)</label>
+          <input type="number" id="altCupSize" min="20" max="1000" required />
+          <div class="presets">
+            <button type="button" class="preset-btn" onclick="setAltCup(60)">60 ml</button>
+            <button type="button" class="preset-btn" onclick="setAltCup(150)">150 ml</button>
+            <button type="button" class="preset-btn" onclick="setAltCup(200)">200 ml</button>
+            <button type="button" class="preset-btn" onclick="setAltCup(250)">250 ml</button>
+            <button type="button" class="preset-btn" onclick="setAltCup(350)">350 ml</button>
+          </div>
+
+          <div id="altSpoonsGroup">
+            <label class="checkbox-row">
+              <input type="checkbox" id="autoScaleSpoons" checked />
+              <span>Auto-adjust spoons to match my usual coffee ratio</span>
+            </label>
+            <label for="altSpoons">Spoons of Coffee Added (tsp)</label>
+            <input type="number" id="altSpoons" step="0.5" min="0.5" max="10" />
+          </div>
+
+          <div id="altShotsGroup" class="hidden">
+            <label for="altShots">Espresso Shots</label>
+            <input type="number" id="altShots" step="0.5" min="0.5" max="6" />
+            <div class="presets">
+              <button type="button" class="preset-btn" onclick="setAltShots(1)">1 shot</button>
+              <button type="button" class="preset-btn" onclick="setAltShots(2)">2 shots</button>
+              <button type="button" class="preset-btn" onclick="setAltShots(3)">3 shots</button>
+            </div>
+          </div>
+
+          <label for="altTime">Time Taken (leave blank for right now)</label>
+          <input type="time" id="altTime" />
+
+          <div id="altPreview" class="live-preview"></div>
+
+          <button type="button" class="primary-btn" onclick="applyChangedCup(true, true)">
+            Save as New Usual Cup &amp; Log It
+          </button>
+          <button type="button" class="secondary-btn" onclick="applyChangedCup(false, true)">
+            Log This Cup Once (Keep Usual Cup)
+          </button>
+          <button type="button" class="secondary-btn" onclick="applyChangedCup(true, false)">
+            Just Update Usual Cup (Don't Log Yet)
+          </button>
+        </div>
+
+        <!-- TODAY'S CAFFEINE -->
+        <div class="card">
+          <div class="status-header">
+            <div>
+              <div class="subtitle">Today's Caffeine</div>
+              <div class="total-mg"><span id="totalMg">0</span> mg</div>
+              <div id="cupsCount" class="cups-count">0 cups today</div>
+            </div>
+            <span id="levelBadge" class="badge">LOW</span>
+          </div>
+
+          <div class="bar-wrapper">
+            <div class="zone-guide">
+              <div class="z-low"></div>
+              <div class="z-med"></div>
+              <div class="z-high"></div>
+            </div>
+            <div id="barFill" class="bar-fill"></div>
+          </div>
+
+          <div class="bar-labels">
+            <span>0 mg</span>
+            <span>Low (&lt;200)</span>
+            <span>Med (200–400)</span>
+            <span>High (400+)</span>
+          </div>
+
+          <div id="statusMsg" class="status-msg"></div>
+        </div>
+
+        <!-- HALF-LIFE & SLEEP-AWARE CARD -->
+        <div class="card">
+          <div class="panel-header">
+            <div>
+              <h2>⏱️ Half-Life &amp; Sleep Impact</h2>
+              <div id="sleepSubtitle" class="subtitle">Based on a 5h half-life &amp; 11:00 PM bedtime</div>
+            </div>
+            <button type="button" class="link-btn" onclick="toggleSleepSettings()">Settings</button>
+          </div>
+
+          <div id="sleepSettingsPanel" class="sleep-settings hidden">
+            <div class="grid-2">
+              <div>
+                <label for="bedtimeInput">Target Bedtime</label>
+                <input type="time" id="bedtimeInput" value="23:00" />
+              </div>
+              <div>
+                <label for="halfLifeSelect">Caffeine Half-Life</label>
+                <select id="halfLifeSelect">
+                  <option value="4">4 hrs (Fast metabolizer)</option>
+                  <option value="5" selected>5 hrs (Average adult)</option>
+                  <option value="6">6 hrs (Sensitive / Slow)</option>
+                </select>
+              </div>
+            </div>
+            <button type="button" class="secondary-btn" onclick="saveSleepSettings()" style="margin-top:10px;">
+              Save Sleep Preferences
+            </button>
+          </div>
+
+          <div class="sleep-metrics">
+            <div class="metric-box">
+              <div class="metric-lbl">Active in System Now</div>
+              <div id="activeCaffeineMg" class="metric-val">0 mg</div>
+              <div id="clearTimeLabel" class="metric-sub">System clear (&lt;25 mg)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-lbl">Projected at Bedtime</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
+                <span id="bedtimeMg" class="metric-val" style="margin-top:0;">0 mg</span>
+                <span id="sleepBadge" class="badge badge-sm">SLEEP-SAFE</span>
+              </div>
+              <div id="bedtimeLabel" class="metric-sub">At 11:00 PM</div>
+            </div>
+          </div>
+
+          <div class="decay-chart-wrap">
+            <div class="decay-chart-title">
+              <span>Remaining caffeine curve (next 12h)</span>
+              <span>Dashed = 50 mg sleep threshold</span>
+            </div>
+            <svg id="sleepChartSvg" viewBox="0 0 360 105" width="100%" height="105" aria-label="Caffeine decay curve"></svg>
+          </div>
+
+          <div id="sleepAdviceBox" class="status-msg"></div>
+        </div>
+
+        <!-- TODAY'S LOG -->
+        <div class="card">
+          <div class="history-header">
+            <strong>Today's Log</strong>
+            <button class="reset-btn" onclick="resetDay()">Reset Today</button>
+          </div>
+          <ul id="logList" class="log-list"></ul>
+        </div>
+
+      </div>
+
+      <!-- WEEKLY & INSIGHTS VIEW -->
+      <div id="weeklyView" class="stack hidden">
+
+        <div class="card">
+          <div class="panel-header">
+            <div>
+              <h2>📊 This Week</h2>
+              <div id="currentWeekRange" class="subtitle"></div>
+            </div>
+            <span id="weekBadge" class="badge badge-sm">LOW</span>
+          </div>
+
+          <div class="week-stats-grid">
+            <div class="stat-box">
+              <div id="weekTotalMg" class="stat-val">0 mg</div>
+              <div class="stat-lbl">Week Total</div>
+            </div>
+            <div class="stat-box">
+              <div id="weekAvgMg" class="stat-val">0 mg</div>
+              <div class="stat-lbl">Avg / Day</div>
+            </div>
+            <div class="stat-box">
+              <div id="weekTotalCups" class="stat-val">0</div>
+              <div class="stat-lbl">Total Cups</div>
+            </div>
+          </div>
+
+          <div id="chart7Day" class="chart-7day"></div>
+          <div id="chartDayNames" class="day-labels-row"></div>
+        </div>
+
+        <!-- WEEKLY INSIGHTS -->
+        <div class="card">
+          <h2>💡 Weekly Insights &amp; Patterns</h2>
+          <p class="subtitle">Smart takeaways from your drinking habits and peak days.</p>
+          <div id="weeklyInsightsList" class="stack" style="gap:8px; margin-top:12px;"></div>
+        </div>
+
+        <!-- STREAKS & ACHIEVEMENTS -->
+        <div class="card">
+          <h2>🏅 Streaks &amp; Achievements</h2>
+          <p class="subtitle">Stay consistent and build healthy caffeine habits.</p>
+
+          <div class="week-stats-grid" style="margin-bottom:10px;">
+            <div class="stat-box">
+              <div id="streakCurrent" class="stat-val">0d</div>
+              <div class="stat-lbl">Current Streak</div>
+            </div>
+            <div class="stat-box">
+              <div id="streakBest" class="stat-val">0d</div>
+              <div class="stat-lbl">Best Streak</div>
+            </div>
+            <div class="stat-box">
+              <div id="streakBalanced" class="stat-val">0</div>
+              <div class="stat-lbl">Days ≤ 400mg</div>
+            </div>
+          </div>
+
+          <div id="achievementsGrid" class="achievements-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="history-header">
+            <strong>Saved Weekly Track</strong>
+            <button class="reset-btn" onclick="clearWeeklyHistory()">Clear History</button>
+          </div>
+          <ul id="weeklyHistoryList" class="log-list"></ul>
+        </div>
+
+      </div>
+
+      <!-- CAFFBUDDY VIEW -->
+      <div id="buddyView" class="stack hidden">
+
+        <div class="card">
+          <div class="my-handle-box">
+            <div>
+              <div class="subtitle" style="font-size:0.75rem;">Your CaffBuddy Username</div>
+              <strong id="myBuddyUsername">@username</strong>
+            </div>
+            <button type="button" class="link-btn" onclick="copyMyUsername()">Copy</button>
+          </div>
+
+          <h2>🤝 Add a CaffBuddy</h2>
+          <p class="subtitle">Enter your friend's username to send a request. Once both accept, you can view each other's caffeine intake.</p>
+
+          <form id="buddyRequestForm" class="inline-form">
+            <div class="username-input-wrap">
+              <span class="at-prefix">@</span>
+              <input type="text" id="buddyUsernameInput" placeholder="friend_username" maxlength="20" required />
+            </div>
+            <button type="submit">Send Request</button>
+          </form>
+
+          <div id="buddyFeedback" class="hidden"></div>
+        </div>
+
+        <!-- Incoming Requests -->
+        <div id="incomingReqCard" class="card hidden">
+          <div class="history-header">
+            <strong>📥 Incoming CaffBuddy Requests</strong>
+          </div>
+          <ul id="incomingReqList" class="log-list"></ul>
+        </div>
+
+        <!-- Accepted CaffBuddies -->
+        <div class="card">
+          <div class="history-header">
+            <strong>☕ My CaffBuddies</strong>
+            <span id="buddyCountLabel" class="subtitle">0 connected</span>
+          </div>
+          <div id="buddyList" class="stack" style="gap:10px;">
+            <p class="subtitle">No CaffBuddies connected yet.</p>
+          </div>
+        </div>
+
+        <!-- Sent Pending Requests -->
+        <div id="sentReqCard" class="card hidden">
+          <div class="history-header">
+            <strong>📤 Sent Requests (Pending)</strong>
+          </div>
+          <ul id="sentReqList" class="log-list"></ul>
+        </div>
+
+      </div>
+
+    </section>
+
+    <p class="disclaimer">
+      Estimates only. General healthy adult limit is ~400 mg/day (~200 mg/day if pregnant). Half-life varies individually (~4–6 hrs).
+    </p>
+  </main>
+
+  <script>
+    // =========================================================================
+    // FIREBASE CONFIG
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCbwMqFg0qgEMb59VmDxcGkWi4Xn3oih-Y",
+      authDomain: "caffdef-27861.firebaseapp.com",
+      projectId: "caffdef-27861",
+      storageBucket: "caffdef-27861.firebasestorage.app",
+      messagingSenderId: "1028427192274",
+      appId: "1:1028427192274:web:2c63f9d2f47f3109285a0b",
+      measurementId: "G-D002EWRKBF"
+    };
+
+    // Smart Brew Models
+    const BREW_METHODS = {
+      instant: {
+        label: 'Instant Coffee',
+        shortLabel: 'Instant',
+        unitType: 'spoons',
+        baseMgPerUnit: 50,
+        defaultCupMl: 200,
+        defaultAmount: 1.5
+      },
+      espresso: {
+        label: 'Espresso / Latte',
+        shortLabel: 'Espresso',
+        unitType: 'shots',
+        baseMgPerUnit: 63,
+        defaultCupMl: 60,
+        defaultAmount: 1
+      },
+      filter: {
+        label: 'Filter / Pour-Over',
+        shortLabel: 'Filter',
+        unitType: 'ml',
+        baseMgPer100Ml: 40,
+        defaultCupMl: 250,
+        defaultAmount: 1
+      },
+      coldbrew: {
+        label: 'Cold Brew',
+        shortLabel: 'Cold Brew',
+        unitType: 'ml',
+        baseMgPer100Ml: 85,
+        defaultCupMl: 250,
+        defaultAmount: 1
+      }
+    };
+
+    const BREW_STRENGTHS = {
+      mild: { label: 'Mild', multiplier: 0.8 },
+      standard: { label: 'Standard', multiplier: 1.0 },
+      strong: { label: 'Strong', multiplier: 1.3 },
+      extra: { label: 'Extra Strong', multiplier: 1.5 }
+    };
+
+    const ACHIEVEMENT_DEFS = [
+      { id: 'first_sip', icon: '☕', title: 'First Sip', desc: 'Log your very first cup of coffee.' },
+      { id: 'streak_3', icon: '🔥', title: '3-Day Tracker', desc: 'Track coffee 3 days in a row.' },
+      { id: 'streak_7', icon: '🏆', title: '7-Day Streak', desc: 'Keep a full 7-day logging streak.' },
+      { id: 'under_400', icon: '💚', title: 'Balanced Day', desc: 'Log coffee & stay within 400 mg/day.' },
+      { id: 'sleep_guardian', icon: '🌙', title: 'Sleep Guardian', desc: 'Keep bedtime caffeine under 50 mg.' },
+      { id: 'brew_explorer', icon: '🧪', title: 'Brew Explorer', desc: 'Log 2+ different brew methods.' },
+      { id: 'social_sipper', icon: '🤝', title: 'Social Sipper', desc: 'Connect with a CaffBuddy.' },
+      { id: 'regular_10', icon: '📅', title: '10-Cup Regular', desc: 'Log 10+ total cups tracked.' }
+    ];
+
+    // Local storage keys
+    const LOCAL_SESSION_KEY = 'caffeine_current_user_v1';
+    const LOCAL_ACCOUNTS_KEY = 'caffeine_local_accounts_v1';
+    const LOCAL_GMAILS_KEY = 'caffeine_saved_gmails_v1';
+    const LOCAL_DIR_KEY = 'caffeine_local_directory_v1';
+    const LOCAL_BUDDIES_KEY = 'caffeine_local_buddies_v1';
+
+    let authMode = 'signin';
+    let fbAuth = null;
+    let fbAuthMod = null;
+    let fbDb = null;
+    let fbDbMod = null;
+
+    let currentUser = null;
+    let profile = null;
+    let weeklyHistory = {};
+    let dailyData = { dateKey: '', cups: [] };
+    let recentCups = [];
+    let sleepPrefs = { bedtime: '23:00', halfLifeHours: 5 };
+    let achievementsData = { unlocked: {}, triedMethods: [] };
+
+    let buddyConnections = [];
+    let friendStatsMap = {};
+    let unsubBuddies = null;
+    let friendUnsubs = {};
+    let activeTickerId = null;
+
+    function getUserKeys() {
+      const uid = currentUser ? currentUser.uid : 'guest';
+      return {
+        PROFILE_KEY: `caffeine_profile_${uid}`,
+        DAILY_KEY: `caffeine_daily_${uid}`,
+        WEEKLY_KEY: `caffeine_weekly_${uid}`,
+        RECENT_KEY: `caffeine_recent_cups_${uid}`,
+        SLEEP_KEY: `caffeine_sleep_prefs_${uid}`,
+        ACH_KEY: `caffeine_achievements_${uid}`
+      };
+    }
+
+    // Elements
+    const authScreen = document.getElementById('authScreen');
+    const authError = document.getElementById('authError');
+    const localGmailBox = document.getElementById('localGmailBox');
+    const localGmailForm = document.getElementById('localGmailForm');
+    const emailAuthForm = document.getElementById('emailAuthForm');
+    const userBar = document.getElementById('userBar');
+    const usernameScreen = document.getElementById('usernameScreen');
+    const usernameForm = document.getElementById('usernameForm');
+    const setupScreen = document.getElementById('setupScreen');
+    const mainScreen = document.getElementById('mainScreen');
+    const setupForm = document.getElementById('setupForm');
+
+    const todayView = document.getElementById('todayView');
+    const weeklyView = document.getElementById('weeklyView');
+    const buddyView = document.getElementById('buddyView');
+    const tabTodayBtn = document.getElementById('tabTodayBtn');
+    const tabWeeklyBtn = document.getElementById('tabWeeklyBtn');
+    const tabBuddyBtn = document.getElementById('tabBuddyBtn');
+
+    const setupBrewMethod = document.getElementById('setupBrewMethod');
+    const setupBrewStrength = document.getElementById('setupBrewStrength');
+    const setupCupSize = document.getElementById('cupSize');
+    const setupSpoons = document.getElementById('spoons');
+    const setupShots = document.getElementById('setupShots');
+
+    const changeCupPanel = document.getElementById('changeCupPanel');
+    const changeCupTrigger = document.getElementById('changeCupTrigger');
+    const altBrewMethod = document.getElementById('altBrewMethod');
+    const altBrewStrength = document.getElementById('altBrewStrength');
+    const altCupSize = document.getElementById('altCupSize');
+    const altSpoons = document.getElementById('altSpoons');
+    const altShots = document.getElementById('altShots');
+    const altTime = document.getElementById('altTime');
+    const autoScaleCheckbox = document.getElementById('autoScaleSpoons');
+    const altPreview = document.getElementById('altPreview');
+
+    // ---------------- USERNAME HELPERS ----------------
+    function normalizeUsername(raw) {
+      return (raw || '').trim().replace(/^@+/, '').toLowerCase();
+    }
+
+    function isValidUsername(u) {
+      return /^[a-z0-9_]{3,20}$/.test(u);
+    }
+
+    function suggestUsernameFromEmail(email) {
+      const base = (email || 'coffee_lover').split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+      return base.length >= 3 ? base.slice(0, 20) : (base + '_123').slice(0, 20);
+    }
+
+    async function isUsernameAvailable(username) {
+      if (fbDb && fbDbMod) {
+        const q = fbDbMod.query(
+          fbDbMod.collection(fbDb, 'users'),
+          fbDbMod.where('username', '==', username)
+        );
+        const snap = await fbDbMod.getDocs(q);
+        for (const d of snap.docs) {
+          if (d.id !== currentUser.uid) return false;
+        }
+        return true;
+      }
+
+      const dir = JSON.parse(localStorage.getItem(LOCAL_DIR_KEY)) || {};
+      return !Object.values(dir).some(u => u.username === username && u.uid !== currentUser.uid);
+    }
+
+    function copyMyUsername() {
+      if (!profile || !profile.username) return;
+      const text = '@' + profile.username;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          showBuddyFeedback(`Copied ${text} to clipboard!`);
+        });
+      } else {
+        showBuddyFeedback(`Your username is ${text}`);
+      }
+    }
+
+    // ---------------- AUTHENTICATION ----------------
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
+
+    function clearAuthError() {
+      authError.textContent = '';
+      authError.classList.add('hidden');
+    }
+
+    function setAuthTab(mode) {
+      authMode = mode;
+      clearAuthError();
+      document.getElementById('authTabSignIn').classList.toggle('active', mode === 'signin');
+      document.getElementById('authTabSignUp').classList.toggle('active', mode === 'signup');
+      document.getElementById('emailAuthBtn').textContent =
+        mode === 'signin' ? 'Sign In with Email' : 'Create Account';
+    }
+
+    function makeLocalUid(email) {
+      return 'u_' + btoa(unescape(encodeURIComponent(email.toLowerCase()))).replace(/[^a-zA-Z0-9]/g, '');
+    }
+
+    async function handleGoogleSignInClick() {
+      clearAuthError();
+      if (FIREBASE_CONFIG && fbAuth && fbAuthMod) {
+        try {
+          const provider = new fbAuthMod.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          await fbAuthMod.signInWithPopup(fbAuth, provider);
+        } catch (err) {
+          showAuthError(err.message || 'Google Sign-In failed.');
+        }
+        return;
+      }
+
+      localGmailBox.classList.toggle('hidden');
+      renderSavedGmailChips();
+    }
+
+    function renderSavedGmailChips() {
+      const gmails = JSON.parse(localStorage.getItem(LOCAL_GMAILS_KEY)) || [];
+      const container = document.getElementById('savedGmailChips');
+      if (gmails.length === 0) { container.innerHTML = ''; return; }
+      container.innerHTML = gmails.map(email => `
+        <button type="button" class="gmail-chip" onclick="signInLocalGmail('${email}')">${email}</button>
+      `).join('');
+    }
+
+    function signInLocalGmail(email) {
+      const clean = email.trim().toLowerCase();
+      if (!/^[^\s@]+@(gmail|googlemail)\.com$/.test(clean)) {
+        showAuthError('Please enter a valid @gmail.com address (or use the Email form below).');
+        return;
+      }
+
+      const gmails = JSON.parse(localStorage.getItem(LOCAL_GMAILS_KEY)) || [];
+      if (!gmails.includes(clean)) {
+        gmails.unshift(clean);
+        localStorage.setItem(LOCAL_GMAILS_KEY, JSON.stringify(gmails.slice(0, 5)));
+      }
+
+      const user = { uid: makeLocalUid(clean), email: clean, provider: 'gmail' };
+      localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(user));
+      localGmailBox.classList.add('hidden');
+      onUserSignedIn(user);
+    }
+
+    localGmailForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearAuthError();
+      signInLocalGmail(document.getElementById('localGmailInput').value);
+    });
+
+    emailAuthForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAuthError();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+
+      if (FIREBASE_CONFIG && fbAuth && fbAuthMod) {
+        try {
+          if (authMode === 'signup') {
+            await fbAuthMod.createUserWithEmailAndPassword(fbAuth, email, password);
+          } else {
+            await fbAuthMod.signInWithEmailAndPassword(fbAuth, email, password);
+          }
+        } catch (err) {
+          showAuthError(err.message || 'Authentication failed.');
+        }
+        return;
+      }
+
+      const accounts = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY)) || {};
+      if (authMode === 'signup') {
+        if (accounts[email]) {
+          showAuthError('An account with this email already exists. Try signing in.');
+          return;
+        }
+        const user = { uid: makeLocalUid(email), email, provider: 'email' };
+        accounts[email] = { ...user, password };
+        localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+        localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(user));
+        onUserSignedIn(user);
+      } else {
+        const acc = accounts[email];
+        if (!acc || acc.password !== password) {
+          showAuthError('Invalid email or password. Switch to "Create Account" if new.');
+          return;
+        }
+        const user = { uid: acc.uid, email: acc.email, provider: 'email' };
+        localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(user));
+        onUserSignedIn(user);
+      }
+    });
+
+    function cleanupBuddyListeners() {
+      if (unsubBuddies) { unsubBuddies(); unsubBuddies = null; }
+      Object.values(friendUnsubs).forEach(fn => { if (typeof fn === 'function') fn(); });
+      friendUnsubs = {};
+      buddyConnections = [];
+      friendStatsMap = {};
+    }
+
+    async function signOutUser() {
+      cleanupBuddyListeners();
+      if (activeTickerId) { clearInterval(activeTickerId); activeTickerId = null; }
+      if (FIREBASE_CONFIG && fbAuth && fbAuthMod) {
+        await fbAuthMod.signOut(fbAuth);
+      } else {
+        localStorage.removeItem(LOCAL_SESSION_KEY);
+        showAuthScreen();
+      }
+    }
+
+    function showAuthScreen() {
+      cleanupBuddyListeners();
+      if (activeTickerId) { clearInterval(activeTickerId); activeTickerId = null; }
+      currentUser = null;
+      profile = null;
+      authScreen.classList.remove('hidden');
+      userBar.classList.add('hidden');
+      usernameScreen.classList.add('hidden');
+      setupScreen.classList.add('hidden');
+      mainScreen.classList.add('hidden');
+      changeCupPanel.classList.add('hidden');
+      changeCupTrigger.classList.remove('hidden');
+      clearAuthError();
+    }
+
+    function migrateLegacyDataIfNeeded(keys) {
+      if (localStorage.getItem('caffeine_migrated_v3')) return;
+      const oldProfile = localStorage.getItem('caffeine_cup_profile_v3');
+      if (oldProfile && !localStorage.getItem(keys.PROFILE_KEY)) {
+        localStorage.setItem(keys.PROFILE_KEY, oldProfile);
+        const oldDaily = localStorage.getItem('caffeine_daily_log_v3');
+        const oldWeekly = localStorage.getItem('caffeine_weekly_history_v1');
+        if (oldDaily) localStorage.setItem(keys.DAILY_KEY, oldDaily);
+        if (oldWeekly) localStorage.setItem(keys.WEEKLY_KEY, oldWeekly);
+        localStorage.setItem('caffeine_migrated_v3', '1');
+      }
+    }
+
+    function normalizeLegacyProfile(p) {
+      if (!p) return null;
+      if (!p.brewMethod) {
+        p.brewMethod = 'instant';
+        p.brewLabel = 'Instant Coffee';
+        p.brewStrength = p.mgPerSpoon >= 60 ? 'strong' : (p.mgPerSpoon <= 38 ? 'mild' : 'standard');
+        p.strengthLabel = BREW_STRENGTHS[p.brewStrength].label;
+      }
+      return p;
+    }
+
+    async function onUserSignedIn(user) {
+      currentUser = {
+        uid: user.uid,
+        email: (user.email || '').toLowerCase(),
+        provider: user.provider
+      };
+      const keys = getUserKeys();
+      migrateLegacyDataIfNeeded(keys);
+
+      profile = normalizeLegacyProfile(JSON.parse(localStorage.getItem(keys.PROFILE_KEY)) || null);
+      weeklyHistory = JSON.parse(localStorage.getItem(keys.WEEKLY_KEY)) || {};
+      dailyData = loadTodayData();
+      sleepPrefs = JSON.parse(localStorage.getItem(keys.SLEEP_KEY)) || { bedtime: '23:00', halfLifeHours: 5 };
+      achievementsData = JSON.parse(localStorage.getItem(keys.ACH_KEY)) || { unlocked: {}, triedMethods: [] };
+      loadRecentCups(keys);
+
+      if (fbDb && fbDbMod && (!profile || !profile.username)) {
+        try {
+          const userSnap = await fbDbMod.getDoc(fbDbMod.doc(fbDb, 'users', currentUser.uid));
+          if (userSnap.exists() && userSnap.data().username) {
+            if (profile) {
+              profile.username = userSnap.data().username;
+              localStorage.setItem(keys.PROFILE_KEY, JSON.stringify(profile));
+            } else {
+              currentUser.existingCloudUsername = userSnap.data().username;
+            }
+          }
+        } catch (err) {
+          console.warn('Could not check cloud user:', err.message);
+        }
+      }
+
+      authScreen.classList.add('hidden');
+      userBar.classList.remove('hidden');
+      updateUserBarDisplay();
+
+      if (profile && profile.username) {
+        syncTodayToWeekly();
+        subscribeCaffBuddies();
+        switchTab('today');
+        showMain();
+      } else if (profile && !profile.username) {
+        showUsernameScreen();
+      } else {
+        showSetup();
+      }
+    }
+
+    function updateUserBarDisplay() {
+      const handle = profile && profile.username ? `@${profile.username}` : 'Setting up...';
+      document.getElementById('userHandleLabel').textContent = handle;
+      const initialSource = (profile && profile.username) ? profile.username : (currentUser.email || 'U');
+      document.getElementById('userAvatar').textContent = initialSource[0].toUpperCase();
+
+      const streakPill = document.getElementById('headerStreakPill');
+      if (profile && profile.username) {
+        const stats = computeStreakStats();
+        if (stats.current > 0) {
+          streakPill.textContent = `🔥 ${stats.current}d`;
+          streakPill.classList.remove('hidden');
+        } else {
+          streakPill.classList.add('hidden');
+        }
+      } else {
+        streakPill.classList.add('hidden');
+      }
+    }
+
+    function showUsernameScreen() {
+      usernameScreen.classList.remove('hidden');
+      setupScreen.classList.add('hidden');
+      mainScreen.classList.add('hidden');
+      document.getElementById('onlyUsernameInput').value = suggestUsernameFromEmail(currentUser.email);
+      document.getElementById('usernameError').classList.add('hidden');
+    }
+
+    usernameForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('usernameError');
+      const btn = document.getElementById('usernameSaveBtn');
+      errEl.classList.add('hidden');
+
+      const username = normalizeUsername(document.getElementById('onlyUsernameInput').value);
+      if (!isValidUsername(username)) {
+        errEl.textContent = 'Username must be 3–20 characters using only lowercase letters, numbers, or underscores (_).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking username...';
+      try {
+        const available = await isUsernameAvailable(username);
+        if (!available) {
+          errEl.textContent = `@${username} is already taken. Please pick another username.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const { PROFILE_KEY } = getUserKeys();
+        profile.username = username;
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        updateUserBarDisplay();
+        syncTodayToWeekly();
+        subscribeCaffBuddies();
+        switchTab('today');
+        showMain();
+      } catch (err) {
+        errEl.textContent = 'Error saving username: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Username & Continue';
+      }
+    });
+
+    // ---------------- DATE & WEEK HELPERS ----------------
+    function toLocalDateKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getWeekBounds(date = new Date()) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(d);
+      monday.setDate(d.getDate() + diffToMonday);
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      return {
+        monday,
+        sunday,
+        weekKey: toLocalDateKey(monday),
+        endKey: toLocalDateKey(sunday)
+      };
+    }
+
+    function formatShortDate(date) {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function formatWeekLabel(weekKey, endKey) {
+      const start = parseLocalDateKey(weekKey);
+      const end = parseLocalDateKey(endKey);
+      const yearText = start.getFullYear() !== end.getFullYear()
+        ? `${start.getFullYear()}–${end.getFullYear()}`
+        : `${end.getFullYear()}`;
+      return `${formatShortDate(start)} – ${formatShortDate(end)}, ${yearText}`;
+    }
+
+    function getLevelInfo(mgPerDay) {
+      if (mgPerDay < 200) return { label: 'LOW', color: 'var(--low)' };
+      if (mgPerDay <= 400) return { label: 'MEDIUM', color: 'var(--med)' };
+      return { label: 'HIGH', color: 'var(--high)' };
+    }
+
+    function getCupTimestamp(cup, fallbackDateKey = toLocalDateKey()) {
+      if (cup && typeof cup.timestamp === 'number' && !Number.isNaN(cup.timestamp)) {
+        return cup.timestamp;
+      }
+      const base = parseLocalDateKey(fallbackDateKey);
+      if (cup && cup.time) {
+        const m = cup.time.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (m) {
+          let hh = parseInt(m[1], 10);
+          const mm = parseInt(m[2], 10);
+          const ampm = m[3];
+          if (ampm) {
+            if (ampm.toUpperCase() === 'PM' && hh < 12) hh += 12;
+            if (ampm.toUpperCase() === 'AM' && hh === 12) hh = 0;
+          }
+          base.setHours(hh, mm, 0, 0);
+          return base.getTime();
+        }
+      }
+      return Date.now();
+    }
+
+    function loadRecentCups(keys) {
+      const cutoff = Date.now() - 48 * 3600 * 1000;
+      const saved = JSON.parse(localStorage.getItem(keys.RECENT_KEY)) || [];
+      const valid = saved.filter(c => c.timestamp && c.timestamp >= cutoff);
+
+      // Ensure today's cups are represented if migrating
+      dailyData.cups.forEach(c => {
+        const ts = getCupTimestamp(c, dailyData.dateKey);
+        c.timestamp = ts;
+        if (ts >= cutoff && !valid.some(v => v.timestamp === ts && v.caffeine === c.caffeine)) {
+          valid.push({ timestamp: ts, caffeine: c.caffeine, dateKey: dailyData.dateKey });
+        }
+      });
+
+      recentCups = valid;
+      localStorage.setItem(keys.RECENT_KEY, JSON.stringify(recentCups));
+    }
+
+    // ---------------- SYNC STATS TO CLOUD / DIRECTORY ----------------
+    async function syncUserStatsToDirectory() {
+      if (!currentUser || !profile || !profile.username) return;
+
+      const today = new Date();
+      const todayKey = toLocalDateKey(today);
+      const bounds = getWeekBounds(today);
+      const todayMg = dailyData.cups.reduce((sum, c) => sum + c.caffeine, 0);
+      const todayCups = dailyData.cups.length;
+
+      const wk = weeklyHistory[bounds.weekKey];
+      let weekMg = 0;
+      let weekCups = 0;
+      if (wk && wk.days) {
+        Object.values(wk.days).forEach(d => {
+          weekMg += d.totalMg || 0;
+          weekCups += d.cups || 0;
+        });
+      }
+
+      const payload = {
+        uid: currentUser.uid,
+        username: profile.username,
+        todayDateKey: todayKey,
+        todayMg,
+        todayCups,
+        weekKey: bounds.weekKey,
+        weekMg,
+        weekCups,
+        updatedAt: Date.now()
+      };
+
+      const dir = JSON.parse(localStorage.getItem(LOCAL_DIR_KEY)) || {};
+      dir[currentUser.uid] = payload;
+      localStorage.setItem(LOCAL_DIR_KEY, JSON.stringify(dir));
+
+      if (fbDb && fbDbMod) {
+        try {
+          await fbDbMod.setDoc(fbDbMod.doc(fbDb, 'users', currentUser.uid), payload, { merge: true });
+        } catch (err) {
+          console.warn('Firestore user sync:', err.message);
+        }
+      }
+    }
+
+    // ---------------- CAFFBUDDY LOGIC ----------------
+    function showBuddyFeedback(msg, isError = false) {
+      const el = document.getElementById('buddyFeedback');
+      el.textContent = msg;
+      el.className = isError ? 'msg-error' : 'msg-success';
+    }
+
+    function subscribeCaffBuddies() {
+      cleanupBuddyListeners();
+      if (!currentUser) return;
+
+      if (fbDb && fbDbMod) {
+        const q = fbDbMod.query(
+          fbDbMod.collection(fbDb, 'caffBuddies'),
+          fbDbMod.where('participants', 'array-contains', currentUser.uid)
+        );
+
+        unsubBuddies = fbDbMod.onSnapshot(q, (snapshot) => {
+          buddyConnections = [];
+          snapshot.forEach(docSnap => buddyConnections.push(docSnap.data()));
+          syncFriendListeners();
+          evaluateAchievements();
+          renderCaffBuddies();
+        }, () => {
+          showBuddyFeedback(
+            'Firestore not enabled yet. In Firebase Console go to Firestore Database → Create database (Test mode).',
+            true
+          );
+        });
+      } else {
+        loadLocalBuddies();
+      }
+    }
+
+    function loadLocalBuddies() {
+      const all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
+      buddyConnections = all.filter(c => c.participants.includes(currentUser.uid));
+      const dir = JSON.parse(localStorage.getItem(LOCAL_DIR_KEY)) || {};
+      friendStatsMap = {};
+      buddyConnections.forEach(c => {
+        if (c.status === 'accepted') {
+          const fUid = c.participants.find(id => id !== currentUser.uid);
+          if (dir[fUid]) friendStatsMap[fUid] = dir[fUid];
+        }
+      });
+      evaluateAchievements();
+      renderCaffBuddies();
+    }
+
+    function syncFriendListeners() {
+      if (!fbDb || !fbDbMod) return;
+      const acceptedFriendUids = new Set();
+
+      buddyConnections.forEach(conn => {
+        if (conn.status === 'accepted') {
+          const fUid = conn.participants.find(id => id !== currentUser.uid);
+          if (fUid) acceptedFriendUids.add(fUid);
+        }
+      });
+
+      Object.keys(friendUnsubs).forEach(uid => {
+        if (!acceptedFriendUids.has(uid)) {
+          friendUnsubs[uid]();
+          delete friendUnsubs[uid];
+          delete friendStatsMap[uid];
+        }
+      });
+
+      acceptedFriendUids.forEach(fUid => {
+        if (!friendUnsubs[fUid]) {
+          friendUnsubs[fUid] = fbDbMod.onSnapshot(
+            fbDbMod.doc(fbDb, 'users', fUid),
+            (docSnap) => {
+              if (docSnap.exists()) {
+                friendStatsMap[fUid] = docSnap.data();
+                renderCaffBuddies();
+              }
+            }
+          );
+        }
+      });
+    }
+
+    document.getElementById('buddyRequestForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const targetUsername = normalizeUsername(document.getElementById('buddyUsernameInput').value);
+
+      if (!isValidUsername(targetUsername)) {
+        showBuddyFeedback('Enter a valid username (3–20 letters, numbers, or underscores).', true);
+        return;
+      }
+
+      if (targetUsername === profile.username) {
+        showBuddyFeedback("You can't send a CaffBuddy request to yourself!", true);
+        return;
+      }
+
+      if (fbDb && fbDbMod) {
+        try {
+          const uq = fbDbMod.query(
+            fbDbMod.collection(fbDb, 'users'),
+            fbDbMod.where('username', '==', targetUsername)
+          );
+          const snap = await fbDbMod.getDocs(uq);
+          if (snap.empty) {
+            showBuddyFeedback(`No user found with @${targetUsername}. Make sure they signed in and picked a username!`, true);
+            return;
+          }
+
+          const targetUser = snap.docs[0].data();
+          const pairId = [currentUser.uid, targetUser.uid].sort().join('__');
+          const connRef = fbDbMod.doc(fbDb, 'caffBuddies', pairId);
+          const existingSnap = await fbDbMod.getDoc(connRef);
+
+          if (existingSnap.exists()) {
+            const existing = existingSnap.data();
+            if (existing.status === 'accepted') {
+              showBuddyFeedback(`You and @${targetUser.username} are already CaffBuddies!`);
+              return;
+            }
+            if (existing.senderUid === currentUser.uid) {
+              showBuddyFeedback(`CaffBuddy request already sent to @${targetUser.username}.`);
+              return;
+            }
+            await fbDbMod.setDoc(connRef, { status: 'accepted', updatedAt: Date.now() }, { merge: true });
+            showBuddyFeedback(`@${targetUser.username} had already sent you a request — you are now CaffBuddies!`);
+            document.getElementById('buddyUsernameInput').value = '';
+            return;
+          }
+
+          await fbDbMod.setDoc(connRef, {
+            pairId,
+            participants: [currentUser.uid, targetUser.uid],
+            senderUid: currentUser.uid,
+            senderUsername: profile.username,
+            receiverUid: targetUser.uid,
+            receiverUsername: targetUser.username,
+            status: 'pending',
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          });
+
+          document.getElementById('buddyUsernameInput').value = '';
+          showBuddyFeedback(`CaffBuddy request sent to @${targetUser.username}!`);
+        } catch (err) {
+          showBuddyFeedback(err.message || 'Could not send request.', true);
+        }
+        return;
+      }
+
+      const dir = JSON.parse(localStorage.getItem(LOCAL_DIR_KEY)) || {};
+      const targetUser = Object.values(dir).find(u => u.username === targetUsername);
+      if (!targetUser) {
+        showBuddyFeedback(`No local user found with @${targetUsername}. Sign in and create that username first to test locally.`, true);
+        return;
+      }
+
+      const all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
+      const pairId = [currentUser.uid, targetUser.uid].sort().join('__');
+      const idx = all.findIndex(c => c.pairId === pairId);
+
+      if (idx !== -1) {
+        if (all[idx].status === 'accepted') {
+          showBuddyFeedback(`You and @${targetUser.username} are already CaffBuddies!`);
+          return;
+        }
+        if (all[idx].senderUid === currentUser.uid) {
+          showBuddyFeedback(`CaffBuddy request already sent to @${targetUser.username}.`);
+          return;
+        }
+        all[idx].status = 'accepted';
+        all[idx].updatedAt = Date.now();
+        localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
+        showBuddyFeedback(`@${targetUser.username} had already requested you — you are now CaffBuddies!`);
+        loadLocalBuddies();
+        return;
+      }
+
+      all.push({
+        pairId,
+        participants: [currentUser.uid, targetUser.uid],
+        senderUid: currentUser.uid,
+        senderUsername: profile.username,
+        receiverUid: targetUser.uid,
+        receiverUsername: targetUser.username,
+        status: 'pending',
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      });
+      localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
+      document.getElementById('buddyUsernameInput').value = '';
+      showBuddyFeedback(`CaffBuddy request sent to @${targetUser.username}!`);
+      loadLocalBuddies();
+    });
+
+    async function acceptBuddyRequest(pairId) {
+      if (fbDb && fbDbMod) {
+        await fbDbMod.setDoc(
+          fbDbMod.doc(fbDb, 'caffBuddies', pairId),
+          { status: 'accepted', updatedAt: Date.now() },
+          { merge: true }
+        );
+      } else {
+        const all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
+        const item = all.find(c => c.pairId === pairId);
+        if (item) { item.status = 'accepted'; item.updatedAt = Date.now(); }
+        localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
+        loadLocalBuddies();
+      }
+      showBuddyFeedback('CaffBuddy request accepted!');
+    }
+
+    async function removeBuddyConnection(pairId) {
+      if (fbDb && fbDbMod) {
+        await fbDbMod.deleteDoc(fbDbMod.doc(fbDb, 'caffBuddies', pairId));
+      } else {
+        let all = JSON.parse(localStorage.getItem(LOCAL_BUDDIES_KEY)) || [];
+        all = all.filter(c => c.pairId !== pairId);
+        localStorage.setItem(LOCAL_BUDDIES_KEY, JSON.stringify(all));
+        loadLocalBuddies();
+      }
+    }
+
+    function renderCaffBuddies() {
+      if (!currentUser || !profile || !profile.username) return;
+
+      document.getElementById('myBuddyUsername').textContent = `@${profile.username}`;
+
+      const incoming = buddyConnections.filter(c => c.status === 'pending' && c.receiverUid === currentUser.uid);
+      const sent = buddyConnections.filter(c => c.status === 'pending' && c.senderUid === currentUser.uid);
+      const accepted = buddyConnections.filter(c => c.status === 'accepted');
+
+      const badgeDot = document.getElementById('buddyBadgeCount');
+      if (incoming.length > 0) {
+        badgeDot.textContent = incoming.length;
+        badgeDot.classList.remove('hidden');
+      } else {
+        badgeDot.classList.add('hidden');
+      }
+
+      const incomingCard = document.getElementById('incomingReqCard');
+      const incomingList = document.getElementById('incomingReqList');
+      if (incoming.length > 0) {
+        incomingCard.classList.remove('hidden');
+        incomingList.innerHTML = incoming.map(req => `
+          <li class="log-item">
+            <div>
+              <strong>@${req.senderUsername}</strong>
+              <div class="log-meta">wants to be your CaffBuddy</div>
+            </div>
+            <div class="req-actions">
+              <button class="btn-accept" onclick="acceptBuddyRequest('${req.pairId}')">Accept</button>
+              <button class="btn-decline" onclick="removeBuddyConnection('${req.pairId}')">Decline</button>
+            </div>
+          </li>
+        `).join('');
+      } else {
+        incomingCard.classList.add('hidden');
+      }
+
+      const sentCard = document.getElementById('sentReqCard');
+      const sentList = document.getElementById('sentReqList');
+      if (sent.length > 0) {
+        sentCard.classList.remove('hidden');
+        sentList.innerHTML = sent.map(req => `
+          <li class="log-item">
+            <div>
+              <strong>@${req.receiverUsername}</strong>
+              <div class="log-meta">Waiting for acceptance</div>
+            </div>
+            <button class="btn-decline" onclick="removeBuddyConnection('${req.pairId}')">Cancel</button>
+          </li>
+        `).join('');
+      } else {
+        sentCard.classList.add('hidden');
+      }
+
+      document.getElementById('buddyCountLabel').textContent =
+        `${accepted.length} ${accepted.length === 1 ? 'CaffBuddy' : 'CaffBuddies'}`;
+
+      const buddyList = document.getElementById('buddyList');
+      if (accepted.length === 0) {
+        buddyList.innerHTML = '<p class="subtitle">No CaffBuddies connected yet. Send a request above!</p>';
+        return;
+      }
+
+      const todayKey = toLocalDateKey(new Date());
+      const currentWeekKey = getWeekBounds(new Date()).weekKey;
+
+      buddyList.innerHTML = accepted.map(conn => {
+        const isSender = conn.senderUid === currentUser.uid;
+        const fUid = isSender ? conn.receiverUid : conn.senderUid;
+        const fallbackUsername = isSender ? conn.receiverUsername : conn.senderUsername;
+
+        const stats = friendStatsMap[fUid] || {};
+        const fUsername = stats.username || fallbackUsername;
+        const todayMg = stats.todayDateKey === todayKey ? (stats.todayMg || 0) : 0;
+        const todayCups = stats.todayDateKey === todayKey ? (stats.todayCups || 0) : 0;
+        const weekMg = stats.weekKey === currentWeekKey ? (stats.weekMg || 0) : 0;
+        const lvl = getLevelInfo(todayMg);
+        const pct = Math.min((todayMg / 600) * 100, 100);
+
+        return `
+          <div class="buddy-card">
+            <div class="buddy-top">
+              <div>
+                <strong>@${fUsername}</strong>
+                <div class="log-meta">CaffBuddy</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="badge badge-sm" style="background:${lvl.color};">${lvl.label}</span>
+                <button class="delete-cup" onclick="removeBuddyConnection('${conn.pairId}')" title="Remove CaffBuddy">✕</button>
+              </div>
+            </div>
+            <div class="buddy-stats">
+              <span><strong>${todayMg} mg</strong> today (${todayCups} ${todayCups === 1 ? 'cup' : 'cups'})</span>
+              <span class="log-meta">This week: <strong>${weekMg.toLocaleString()} mg</strong></span>
+            </div>
+            <div class="bar-wrapper mini">
+              <div class="bar-fill" style="width:${pct}%; background:${lvl.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------- SMART CAFFEINE ESTIMATION ----------------
+    function buildCupStats({ brewMethod, brewStrength, cupSize, spoons, shots, username }) {
+      const method = BREW_METHODS[brewMethod] || BREW_METHODS.instant;
+      const strength = BREW_STRENGTHS[brewStrength] || BREW_STRENGTHS.standard;
+      const mult = strength.multiplier;
+
+      let caffeine = 0;
+      let detailText = '';
+
+      if (method.unitType === 'spoons') {
+        const sp = Math.max(0.5, spoons || 1);
+        caffeine = Math.round(sp * method.baseMgPerUnit * mult);
+        detailText = `${cupSize} ml, ${sp} tsp`;
+      } else if (method.unitType === 'shots') {
+        const sh = Math.max(0.5, shots || 1);
+        caffeine = Math.round(sh * method.baseMgPerUnit * mult);
+        detailText = `${sh} ${sh === 1 ? 'shot' : 'shots'}, ${cupSize} ml`;
+      } else {
+        caffeine = Math.round((cupSize / 100) * method.baseMgPer100Ml * mult);
+        detailText = `${cupSize} ml`;
+      }
+
+      const mgPer100 = Math.round((caffeine / Math.max(1, cupSize)) * 100);
+
+      return {
+        username,
+        brewMethod,
+        brewLabel: method.shortLabel,
+        brewStrength,
+        strengthLabel: strength.label,
+        cupSize,
+        spoons: method.unitType === 'spoons' ? spoons : null,
+        shots: method.unitType === 'shots' ? shots : null,
+        detailText,
+        caffeine,
+        mgPer100
+      };
+    }
+
+    function toggleBrewInputs(prefix, brewMethod, resetDefaults = false) {
+      const method = BREW_METHODS[brewMethod] || BREW_METHODS.instant;
+      const spoonsGroup = document.getElementById(`${prefix}SpoonsGroup`);
+      const shotsGroup = document.getElementById(`${prefix}ShotsGroup`);
+      const sizeInput = prefix === 'setup' ? setupCupSize : altCupSize;
+
+      spoonsGroup.classList.toggle('hidden', method.unitType !== 'spoons');
+      shotsGroup.classList.toggle('hidden', method.unitType !== 'shots');
+
+      if (resetDefaults) {
+        sizeInput.value = method.defaultCupMl;
+        if (method.unitType === 'spoons') {
+          (prefix === 'setup' ? setupSpoons : altSpoons).value = method.defaultAmount;
+        } else if (method.unitType === 'shots') {
+          (prefix === 'setup' ? setupShots : altShots).value = method.defaultAmount;
+        }
+      }
+    }
+
+    function updateSetupPreview() {
+      const brewMethod = setupBrewMethod.value;
+      const brewStrength = setupBrewStrength.value;
+      const cupSize = parseFloat(setupCupSize.value);
+      const spoons = parseFloat(setupSpoons.value);
+      const shots = parseFloat(setupShots.value);
+      const previewEl = document.getElementById('setupPreview');
+
+      const method = BREW_METHODS[brewMethod];
+      if (!cupSize || cupSize <= 0 ||
+          (method.unitType === 'spoons' && (!spoons || spoons <= 0)) ||
+          (method.unitType === 'shots' && (!shots || shots <= 0))) {
+        previewEl.textContent = 'Enter valid cup details to preview caffeine.';
+        return;
+      }
+
+      const stats = buildCupStats({ brewMethod, brewStrength, cupSize, spoons, shots, username: '' });
+      previewEl.innerHTML = `
+        <strong>Estimated Caffeine:</strong> ~<strong>${stats.caffeine} mg</strong> per cup
+        <div class="hint-text" style="margin-top:2px;">${stats.brewLabel} (${stats.strengthLabel}) • ${stats.detailText} • ${stats.mgPer100} mg/100ml</div>
+      `;
+    }
+
+    function setSetupCup(ml) { setupCupSize.value = ml; updateSetupPreview(); }
+    function setSetupShots(n) { setupShots.value = n; updateSetupPreview(); }
+    function setAltCup(ml) { altCupSize.value = ml; handleAltCupSizeChange(); }
+    function setAltShots(n) { altShots.value = n; updateAltPreview(); }
+
+    setupBrewMethod.addEventListener('change', () => {
+      toggleBrewInputs('setup', setupBrewMethod.value, true);
+      updateSetupPreview();
+    });
+    setupBrewStrength.addEventListener('change', updateSetupPreview);
+    setupCupSize.addEventListener('input', updateSetupPreview);
+    setupSpoons.addEventListener('input', updateSetupPreview);
+    setupShots.addEventListener('input', updateSetupPreview);
+
+    // ---------------- HALF-LIFE & SLEEP-AWARE LOGIC ----------------
+    function getNextBedtimeDate(now = new Date()) {
+      const [hh, mm] = (sleepPrefs.bedtime || '23:00').split(':').map(Number);
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      // If current time is already past today's bedtime:
+      // Check if it's late night right after bedtime (within 3.5 hrs) -> show "past bedtime"
+      const diffMs = target.getTime() - now.getTime();
+      if (diffMs < -3.5 * 3600 * 1000) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target;
+    }
+
+    function formatClockTime(dateOrTs) {
+      const d = dateOrTs instanceof Date ? dateOrTs : new Date(dateOrTs);
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function getRemainingCaffeineAt(targetMs) {
+      const halfLifeMs = (sleepPrefs.halfLifeHours || 5) * 3600 * 1000;
+      let total = 0;
+
+      // Sum from rolling 48h cups (includes today's cups & any recent cups from yesterday)
+      const seen = new Set();
+      recentCups.forEach(c => {
+        if (!c.timestamp || c.timestamp > targetMs) return;
+        const key = `${c.timestamp}_${c.caffeine}`;
+        seen.add(key);
+        const elapsed = targetMs - c.timestamp;
+        total += c.caffeine * Math.pow(0.5, elapsed / halfLifeMs);
+      });
+
+      // Fallback ensure any today cup not yet in recentCups is included
+      dailyData.cups.forEach(c => {
+        const ts = getCupTimestamp(c, dailyData.dateKey);
+        if (ts > targetMs) return;
+        const key = `${ts}_${c.caffeine}`;
+        if (!seen.has(key)) {
+          const elapsed = targetMs - ts;
+          total += c.caffeine * Math.pow(0.5, elapsed / halfLifeMs);
+        }
+      });
+
+      return total;
+    }
+
+    function findClearTimeMs(startMs, thresholdMg = 25) {
+      if (getRemainingCaffeineAt(startMs) < thresholdMg) return startMs;
+      // Step in 15-min increments up to 36h
+      const step = 15 * 60 * 1000;
+      for (let t = startMs + step; t <= startMs + 36 * 3600 * 1000; t += step) {
+        if (getRemainingCaffeineAt(t) < thresholdMg) return t;
+      }
+      return null;
+    }
+
+    function getSleepRiskInfo(bedtimeMg) {
+      if (bedtimeMg < 25) {
+        return { label: 'SLEEP-SAFE', color: 'var(--low)', msg: 'Minimal caffeine expected by bedtime. Your sleep quality shouldn’t be impacted.' };
+      }
+      if (bedtimeMg < 50) {
+        return { label: 'MILD', color: '#84a92c', msg: 'Low residual caffeine at bedtime. Most sleepers do fine, though sensitive sleepers may notice lighter sleep.' };
+      }
+      if (bedtimeMg <= 100) {
+        return { label: 'MODERATE', color: 'var(--med)', msg: 'Noticeable caffeine may still be active at bedtime. Switch to decaf or herbal tea for the rest of the day.' };
+      }
+      return { label: 'HIGH RISK', color: 'var(--high)', msg: 'Significant caffeine projected at bedtime — likely to delay sleep onset or reduce deep sleep.' };
+    }
+
+    function toggleSleepSettings() {
+      const panel = document.getElementById('sleepSettingsPanel');
+      panel.classList.toggle('hidden');
+      document.getElementById('bedtimeInput').value = sleepPrefs.bedtime || '23:00';
+      document.getElementById('halfLifeSelect').value = String(sleepPrefs.halfLifeHours || 5);
+    }
+
+    function saveSleepSettings() {
+      const { SLEEP_KEY } = getUserKeys();
+      sleepPrefs = {
+        bedtime: document.getElementById('bedtimeInput').value || '23:00',
+        halfLifeHours: parseFloat(document.getElementById('halfLifeSelect').value) || 5
+      };
+      localStorage.setItem(SLEEP_KEY, JSON.stringify(sleepPrefs));
+      document.getElementById('sleepSettingsPanel').classList.add('hidden');
+      syncTodayToWeekly();
+      renderHalfLifeAndSleep();
+    }
+
+    function renderHalfLifeAndSleep() {
+      const now = new Date();
+      const nowMs = now.getTime();
+      const halfLife = sleepPrefs.halfLifeHours || 5;
+      const bedtimeDate = getNextBedtimeDate(now);
+      const bedtimeMs = bedtimeDate.getTime();
+      const isPastBedtime = bedtimeMs <= nowMs;
+
+      const activeNow = Math.round(getRemainingCaffeineAt(nowMs));
+      const bedtimeMg = Math.round(getRemainingCaffeineAt(isPastBedtime ? nowMs : bedtimeMs));
+      const risk = getSleepRiskInfo(bedtimeMg);
+
+      document.getElementById('sleepSubtitle').textContent =
+        `Based on a ${halfLife}h half-life & ${formatClockTime(bedtimeDate)} bedtime`;
+      document.getElementById('activeCaffeineMg').textContent = `${activeNow} mg`;
+
+      const clearMs = findClearTimeMs(nowMs, 25);
+      document.getElementById('clearTimeLabel').textContent = activeNow < 25
+        ? 'System clear (<25 mg)'
+        : (clearMs ? `Clear (<25 mg) ~${formatClockTime(clearMs)}` : 'Takes >36h to clear');
+
+      document.getElementById('bedtimeMg').textContent = `${bedtimeMg} mg`;
+      document.getElementById('bedtimeLabel').textContent = isPastBedtime
+        ? `Past ${formatClockTime(bedtimeDate)} bedtime`
+        : `At ${formatClockTime(bedtimeDate)}`;
+
+      const sleepBadge = document.getElementById('sleepBadge');
+      sleepBadge.textContent = risk.label;
+      sleepBadge.style.backgroundColor = risk.color;
+
+      // Cutoff recommendation for usual cup (target <50 mg at bedtime)
+      const usualMg = profile ? profile.caffeine : 100;
+      const hoursNeededFor50 = usualMg > 50
+        ? halfLife * Math.log2(usualMg / 50)
+        : 0;
+      const cutoffHours = Math.max(6, Math.round(hoursNeededFor50 * 2) / 2);
+      const cutoffDate = new Date(bedtimeMs - cutoffHours * 3600 * 1000);
+
+      // What if user takes 1 usual cup right now?
+      let extraCupAdvice = '';
+      if (!isPastBedtime && profile) {
+        const hoursLeft = Math.max(0, (bedtimeMs - nowMs) / (3600 * 1000));
+        const extraAtBed = Math.round(usualMg * Math.pow(0.5, hoursLeft / halfLife));
+        const totalIfAnother = bedtimeMg + extraAtBed;
+        extraCupAdvice = `<div style="margin-top:6px; color:var(--muted);">💡 Taking 1 usual cup (+${usualMg} mg) right now would put you at <strong>~${totalIfAnother} mg</strong> at bedtime. Ideal last-cup cutoff: <strong>${formatClockTime(cutoffDate)}</strong> (~${cutoffHours}h before bed).</div>`;
+      }
+
+      document.getElementById('sleepAdviceBox').innerHTML = `
+        <div><strong>Sleep Outlook:</strong> ${risk.msg}</div>
+        ${extraCupAdvice}
+      `;
+
+      renderDecayCurveSvg(nowMs, bedtimeMs);
+    }
+
+    function renderDecayCurveSvg(nowMs, bedtimeMs) {
+      const svg = document.getElementById('sleepChartSvg');
+      const W = 360;
+      const H = 105;
+      const padL = 28;
+      const padR = 12;
+      const padT = 12;
+      const padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const windowHours = 12;
+      const endMs = nowMs + windowHours * 3600 * 1000;
+
+      const samples = [];
+      let peakMg = 100;
+      for (let i = 0; i <= 24; i++) {
+        const t = nowMs + (i / 24) * windowHours * 3600 * 1000;
+        const mg = getRemainingCaffeineAt(t);
+        if (mg > peakMg) peakMg = mg;
+        samples.push({ t, mg });
+      }
+      const maxY = Math.max(120, Math.ceil(peakMg / 50) * 50);
+
+      const xForT = (t) => padL + ((t - nowMs) / (endMs - nowMs)) * plotW;
+      const yForMg = (mg) => padT + plotH - (Math.min(mg, maxY) / maxY) * plotH;
+
+      const pathPoints = samples.map((s, idx) =>
+        `${idx === 0 ? 'M' : 'L'} ${xForT(s.t).toFixed(1)} ${yForMg(s.mg).toFixed(1)}`
+      ).join(' ');
+      const areaPoints = `${pathPoints} L ${xForT(endMs).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${padL} ${(padT + plotH).toFixed(1)} Z`;
+
+      const y50 = yForMg(50).toFixed(1);
+      let bedtimeMarker = '';
+      if (bedtimeMs >= nowMs && bedtimeMs <= endMs) {
+        const bx = xForT(bedtimeMs).toFixed(1);
+        const bMg = getRemainingCaffeineAt(bedtimeMs);
+        const by = yForMg(bMg).toFixed(1);
+        const bColor = getSleepRiskInfo(bMg).color;
+        bedtimeMarker = `
+          <line x1="${bx}" y1="${padT}" x2="${bx}" y2="${padT + plotH}" stroke="#6f4e37" stroke-dasharray="3 3" stroke-width="1.2" opacity="0.7"/>
+          <circle cx="${bx}" cy="${by}" r="4" fill="${bColor}" stroke="#fff" stroke-width="1.5"/>
+          <text x="${bx}" y="${padT - 2}" font-size="8.5" font-weight="700" fill="#6f4e37" text-anchor="middle">Bed</text>
+        `;
+      }
+
+      const tickLabels = [0, 4, 8, 12].map(hr => {
+        const t = nowMs + hr * 3600 * 1000;
+        const lbl = hr === 0 ? 'Now' : formatClockTime(t);
+        const anchor = hr === 0 ? 'start' : (hr === 12 ? 'end' : 'middle');
+        return `<text x="${xForT(t).toFixed(1)}" y="${H - 5}" font-size="9" fill="#7a6a60" text-anchor="${anchor}">${lbl}</text>`;
+      }).join('');
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${y50}" x2="${W - padR}" y2="${y50}" stroke="#2e9e5b" stroke-dasharray="4 3" stroke-width="1" opacity="0.75"/>
+        <text x="${padL - 4}" y="${Number(y50) + 3}" font-size="8.5" fill="#2e9e5b" text-anchor="end">50</text>
+        <text x="${padL - 4}" y="${padT + 6}" font-size="8.5" fill="#7a6a60" text-anchor="end">${maxY}</text>
+        <text x="${padL - 4}" y="${padT + plotH}" font-size="8.5" fill="#7a6a60" text-anchor="end">0</text>
+        <path d="${areaPoints}" fill="#6f4e37" opacity="0.14"/>
+        <path d="${pathPoints}" fill="none" stroke="#6f4e37" stroke-width="2.2" stroke-linecap="round"/>
+        ${bedtimeMarker}
+        ${tickLabels}
+      `;
+    }
+
+    // ---------------- STREAKS, ACHIEVEMENTS & WEEKLY INSIGHTS ----------------
+    function getAllActiveDaysSet() {
+      const set = new Set();
+      Object.values(weeklyHistory).forEach(wk => {
+        if (!wk || !wk.days) return;
+        Object.entries(wk.days).forEach(([k, entry]) => {
+          if (entry && entry.cups > 0) set.add(k);
+        });
+      });
+      if (dailyData.cups.length > 0 && dailyData.dateKey) {
+        set.add(dailyData.dateKey);
+      }
+      return set;
+    }
+
+    function computeStreakStats() {
+      const activeDays = getAllActiveDaysSet();
+      const todayKey = toLocalDateKey(new Date());
+
+      // Current streak (includes today if logged; otherwise checks from yesterday so morning isn't broken)
+      let current = 0;
+      const cursor = new Date();
+      if (!activeDays.has(todayKey)) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (activeDays.has(toLocalDateKey(cursor))) {
+        current++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+
+      // Best streak across history
+      const sorted = Array.from(activeDays).sort();
+      let best = 0;
+      let run = 0;
+      let prevTime = null;
+      sorted.forEach(k => {
+        const t = parseLocalDateKey(k).getTime();
+        if (prevTime !== null && Math.round((t - prevTime) / 86400000) === 1) {
+          run++;
+        } else {
+          run = 1;
+        }
+        if (run > best) best = run;
+        prevTime = t;
+      });
+
+      // Balanced days (<=400 mg with >=1 cup)
+      let balancedDays = 0;
+      let totalCupsEver = 0;
+      Object.values(weeklyHistory).forEach(wk => {
+        if (!wk || !wk.days) return;
+        Object.values(wk.days).forEach(entry => {
+          if (entry && entry.cups > 0) {
+            totalCupsEver += entry.cups;
+            if ((entry.totalMg || 0) <= 400) balancedDays++;
+          }
+        });
+      });
+
+      return { current, best, balancedDays, totalCupsEver };
+    }
+
+    function evaluateAchievements() {
+      if (!currentUser || !profile) return;
+      const { ACH_KEY } = getUserKeys();
+      const stats = computeStreakStats();
+
+      // Gather tried brew methods
+      const methods = new Set(achievementsData.triedMethods || []);
+      if (profile.brewMethod) methods.add(profile.brewMethod);
+      dailyData.cups.forEach(c => { if (c.brewMethod) methods.add(c.brewMethod); });
+      Object.values(weeklyHistory).forEach(wk => {
+        if (!wk || !wk.days) return;
+        Object.values(wk.days).forEach(d => {
+          (d.brewMethods || []).forEach(m => methods.add(m));
+        });
+      });
+      achievementsData.triedMethods = Array.from(methods);
+
+      let anySleepSafeDay = false;
+      Object.values(weeklyHistory).forEach(wk => {
+        if (!wk || !wk.days) return;
+        Object.values(wk.days).forEach(d => {
+          if (d && d.cups > 0 && typeof d.bedtimeMg === 'number' && d.bedtimeMg < 50) {
+            anySleepSafeDay = true;
+          }
+        });
+      });
+      if (dailyData.cups.length > 0) {
+        const bDate = getNextBedtimeDate(new Date());
+        if (getRemainingCaffeineAt(bDate.getTime()) < 50) anySleepSafeDay = true;
+      }
+
+      const hasBuddy = buddyConnections.some(c => c.status === 'accepted');
+
+      const checks = {
+        first_sip: stats.totalCupsEver >= 1 || dailyData.cups.length >= 1,
+        streak_3: stats.best >= 3 || stats.current >= 3,
+        streak_7: stats.best >= 7 || stats.current >= 7,
+        under_400: stats.balancedDays >= 1,
+        sleep_guardian: anySleepSafeDay,
+        brew_explorer: methods.size >= 2,
+        social_sipper: hasBuddy,
+        regular_10: stats.totalCupsEver >= 10
+      };
+
+      const now = Date.now();
+      Object.entries(checks).forEach(([id, passed]) => {
+        if (passed && !achievementsData.unlocked[id]) {
+          achievementsData.unlocked[id] = now;
+        }
+      });
+
+      localStorage.setItem(ACH_KEY, JSON.stringify(achievementsData));
+    }
+
+    function renderStreaksAndAchievements() {
+      evaluateAchievements();
+      const stats = computeStreakStats();
+
+      document.getElementById('streakCurrent').textContent = `${stats.current}d`;
+      document.getElementById('streakBest').textContent = `${stats.best}d`;
+      document.getElementById('streakBalanced').textContent = `${stats.balancedDays}`;
+
+      const grid = document.getElementById('achievementsGrid');
+      grid.innerHTML = ACHIEVEMENT_DEFS.map(ach => {
+        const isUnlocked = Boolean(achievementsData.unlocked[ach.id]);
+        return `
+          <div class="ach-badge ${isUnlocked ? 'unlocked' : ''}">
+            <div class="ach-top">
+              <span>${ach.icon}</span>
+              ${isUnlocked ? '<span class="ach-check">✓ Unlocked</span>' : ''}
+            </div>
+            <div class="ach-title">${ach.title}</div>
+            <div class="ach-desc">${ach.desc}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWeeklyInsights(dayBars, currentWeek, bounds, dayOfWeek) {
+      const container = document.getElementById('weeklyInsightsList');
+      const fullDayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      const activeBars = dayBars.filter(b => b.totalMg > 0);
+
+      if (activeBars.length === 0) {
+        container.innerHTML = `
+          <div class="insight-item">
+            <span class="insight-icon">☕</span>
+            <div>Log your first cup this week to unlock personalized consumption patterns and peak-day insights!</div>
+          </div>
+        `;
+        return;
+      }
+
+      const insights = [];
+
+      // 1. Peak Day & Lightest Active Day
+      let peak = activeBars[0];
+      let lightest = activeBars[0];
+      activeBars.forEach(b => {
+        if (b.totalMg > peak.totalMg) peak = b;
+        if (b.totalMg < lightest.totalMg) lightest = b;
+      });
+      const peakIdx = dayBars.indexOf(peak);
+      const lightIdx = dayBars.indexOf(lightest);
+      insights.push({
+        icon: '📈',
+        html: `<strong>Peak Day:</strong> ${fullDayNames[peakIdx]} was your highest at <strong>${peak.totalMg} mg</strong>` +
+          (activeBars.length > 1 && peak !== lightest
+            ? `, while ${fullDayNames[lightIdx]} was lightest (${lightest.totalMg} mg).`
+            : '.')
+      });
+
+      // 2. Weekday vs Weekend pattern
+      const weekdayActive = dayBars.slice(0, 5).filter(b => b.totalMg > 0);
+      const weekendActive = dayBars.slice(5, 7).filter(b => b.totalMg > 0);
+      if (weekdayActive.length > 0 && weekendActive.length > 0) {
+        const wdAvg = Math.round(weekdayActive.reduce((s, b) => s + b.totalMg, 0) / weekdayActive.length);
+        const weAvg = Math.round(weekendActive.reduce((s, b) => s + b.totalMg, 0) / weekendActive.length);
+        const diff = wdAvg - weAvg;
+        const msg = Math.abs(diff) < 25
+          ? `Steady pace across the week: ~<strong>${wdAvg} mg</strong>/day on weekdays and ~<strong>${weAvg} mg</strong>/day on weekends.`
+          : (diff > 0
+            ? `You consume more on workdays: <strong>${wdAvg} mg/day</strong> on weekdays vs <strong>${weAvg} mg/day</strong> on weekends.`
+            : `Weekend boost: you average <strong>${weAvg} mg/day</strong> on weekends vs <strong>${wdAvg} mg/day</strong> on weekdays.`);
+        insights.push({ icon: '🗓️', html: msg });
+      }
+
+      // 3. Time-of-day pattern from tracked cups
+      let morning = 0, afternoon = 0, evening = 0;
+      Object.values(currentWeek.days || {}).forEach(d => {
+        morning += d.morningCups || 0;
+        afternoon += d.afternoonCups || 0;
+        evening += d.eveningCups || 0;
+      });
+      const totalTimed = morning + afternoon + evening;
+      if (totalTimed > 0) {
+        const mPct = Math.round((morning / totalTimed) * 100);
+        const aPct = Math.round((afternoon / totalTimed) * 100);
+        const ePct = Math.max(0, 100 - mPct - aPct);
+        let timeNote = `<strong>Timing Pattern:</strong> ${mPct}% morning (&lt;12 PM), ${aPct}% afternoon (12–5 PM), ${ePct}% evening (&gt;5 PM).`;
+        if (evening > 0) {
+          timeNote += ` Watch those ${evening} evening ${evening === 1 ? 'cup' : 'cups'} near bedtime!`;
+        }
+        insights.push({ icon: '⏰', html: timeNote });
+      }
+
+      // 4. Week-over-week comparison
+      const prevMon = new Date(bounds.monday);
+      prevMon.setDate(prevMon.getDate() - 7);
+      const prevWeekKey = toLocalDateKey(prevMon);
+      const prevWeek = weeklyHistory[prevWeekKey];
+      if (prevWeek && prevWeek.days) {
+        const prevTotal = Object.values(prevWeek.days).reduce((s, d) => s + (d.totalMg || 0), 0);
+        const currTotal = dayBars.reduce((s, b) => s + b.totalMg, 0);
+        if (prevTotal > 0) {
+          const prevAvg = prevTotal / 7;
+          const currAvg = currTotal / dayOfWeek;
+          const pctChange = Math.round(((currAvg - prevAvg) / prevAvg) * 100);
+          const dirText = pctChange > 0
+            ? `up <strong>${pctChange}%</strong>`
+            : (pctChange < 0 ? `down <strong>${Math.abs(pctChange)}%</strong>` : 'matching');
+          insights.push({
+            icon: pctChange > 10 ? '🔺' : '📉',
+            html: `<strong>Week-over-Week:</strong> Your daily average is ${dirText} compared to last week (${Math.round(prevAvg)} mg/day).`
+          });
+        }
+      }
+
+      // 5. Guideline check
+      const overLimitDays = activeBars.filter(b => b.totalMg > 400).length;
+      const withinLimitDays = activeBars.length - overLimitDays;
+      insights.push({
+        icon: overLimitDays === 0 ? '✅' : '⚠️',
+        html: overLimitDays === 0
+          ? `<strong>Healthy Zone:</strong> All ${withinLimitDays} tracked ${withinLimitDays === 1 ? 'day' : 'days'} this week stayed within the 400 mg/day guideline.`
+          : `<strong>Guideline Check:</strong> ${withinLimitDays} of ${activeBars.length} active days stayed ≤ 400 mg (${overLimitDays} ${overLimitDays === 1 ? 'day' : 'days'} exceeded 400 mg).`
+      });
+
+      container.innerHTML = insights.map(ins => `
+        <div class="insight-item">
+          <span class="insight-icon">${ins.icon}</span>
+          <div>${ins.html}</div>
+        </div>
+      `).join('');
+    }
+
+    // ---------------- TRACKER LOGIC ----------------
+    function loadTodayData() {
+      const { DAILY_KEY } = getUserKeys();
+      const todayKey = toLocalDateKey(new Date());
+      const todayStr = new Date().toDateString();
+      const saved = JSON.parse(localStorage.getItem(DAILY_KEY));
+
+      if (saved && (saved.dateKey === todayKey || saved.date === todayStr)) {
+        saved.dateKey = todayKey;
+        return saved;
+      }
+
+      const fresh = { dateKey: todayKey, date: todayStr, cups: [] };
+      localStorage.setItem(DAILY_KEY, JSON.stringify(fresh));
+      return fresh;
+    }
+
+    function syncTodayToWeekly() {
+      const { WEEKLY_KEY } = getUserKeys();
+      const today = new Date();
+      const todayKey = toLocalDateKey(today);
+      const bounds = getWeekBounds(today);
+
+      if (!weeklyHistory[bounds.weekKey]) {
+        weeklyHistory[bounds.weekKey] = {
+          weekKey: bounds.weekKey,
+          endKey: bounds.endKey,
+          days: {}
+        };
+      }
+
+      let morningCups = 0, afternoonCups = 0, eveningCups = 0;
+      const brewMethods = new Set();
+
+      dailyData.cups.forEach(c => {
+        const ts = getCupTimestamp(c, todayKey);
+        const hr = new Date(ts).getHours();
+        if (hr < 12) morningCups++;
+        else if (hr < 17) afternoonCups++;
+        else eveningCups++;
+        if (c.brewMethod) brewMethods.add(c.brewMethod);
+      });
+
+      const totalMg = dailyData.cups.reduce((sum, c) => sum + c.caffeine, 0);
+      const bedtimeDate = getNextBedtimeDate(today);
+      const bedtimeMg = Math.round(getRemainingCaffeineAt(bedtimeDate.getTime()));
+
+      weeklyHistory[bounds.weekKey].days[todayKey] = {
+        totalMg,
+        cups: dailyData.cups.length,
+        morningCups,
+        afternoonCups,
+        eveningCups,
+        brewMethods: Array.from(brewMethods),
+        bedtimeMg
+      };
+
+      localStorage.setItem(WEEKLY_KEY, JSON.stringify(weeklyHistory));
+      evaluateAchievements();
+      updateUserBarDisplay();
+      syncUserStatsToDirectory();
+    }
+
+    function switchTab(tab) {
+      tabTodayBtn.classList.toggle('active', tab === 'today');
+      tabWeeklyBtn.classList.toggle('active', tab === 'weekly');
+      tabBuddyBtn.classList.toggle('active', tab === 'buddy');
+
+      todayView.classList.toggle('hidden', tab !== 'today');
+      weeklyView.classList.toggle('hidden', tab !== 'weekly');
+      buddyView.classList.toggle('hidden', tab !== 'buddy');
+
+      if (tab === 'today') renderTracker();
+      else if (tab === 'weekly') renderWeekly();
+      else renderCaffBuddies();
+    }
+
+    function showSetup() {
+      usernameScreen.classList.add('hidden');
+      setupScreen.classList.remove('hidden');
+      mainScreen.classList.add('hidden');
+      document.getElementById('setupError').classList.add('hidden');
+      document.getElementById('setupUsername').value =
+        currentUser.existingCloudUsername || suggestUsernameFromEmail(currentUser.email);
+      toggleBrewInputs('setup', setupBrewMethod.value, true);
+      updateSetupPreview();
+    }
+
+    function showMain() {
+      usernameScreen.classList.add('hidden');
+      setupScreen.classList.add('hidden');
+      mainScreen.classList.remove('hidden');
+      updateUserBarDisplay();
+      syncTodayToWeekly();
+      renderTracker();
+
+      if (activeTickerId) clearInterval(activeTickerId);
+      activeTickerId = setInterval(() => {
+        if (!todayView.classList.contains('hidden')) {
+          renderHalfLifeAndSleep();
+        }
+      }, 60000);
+    }
+
+    setupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('setupError');
+      const btn = document.getElementById('setupSubmitBtn');
+      errEl.classList.add('hidden');
+
+      const username = normalizeUsername(document.getElementById('setupUsername').value);
+      if (!isValidUsername(username)) {
+        errEl.textContent = 'Username must be 3–20 characters (lowercase letters, numbers, or underscores).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const brewMethod = setupBrewMethod.value;
+      const brewStrength = setupBrewStrength.value;
+      const cupSize = parseFloat(setupCupSize.value);
+      const spoons = parseFloat(setupSpoons.value);
+      const shots = parseFloat(setupShots.value);
+      const method = BREW_METHODS[brewMethod];
+
+      if (!cupSize || cupSize <= 0 ||
+          (method.unitType === 'spoons' && (!spoons || spoons <= 0)) ||
+          (method.unitType === 'shots' && (!shots || shots <= 0))) {
+        errEl.textContent = 'Please enter valid cup size and amount values.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Checking username...';
+      try {
+        const available = await isUsernameAvailable(username);
+        if (!available) {
+          errEl.textContent = `@${username} is already taken. Please pick another username.`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const { PROFILE_KEY } = getUserKeys();
+        profile = buildCupStats({ brewMethod, brewStrength, cupSize, spoons, shots, username });
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        subscribeCaffBuddies();
+        switchTab('today');
+        showMain();
+      } catch (err) {
+        errEl.textContent = 'Error saving profile: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save & Start Tracking';
+      }
+    });
+
+    function toggleChangeCup(open) {
+      if (open) {
+        const bm = profile.brewMethod || 'instant';
+        altBrewMethod.value = bm;
+        altBrewStrength.value = profile.brewStrength || 'standard';
+        toggleBrewInputs('alt', bm, false);
+        altCupSize.value = profile.cupSize;
+        altSpoons.value = profile.spoons || 1.5;
+        altShots.value = profile.shots || 1;
+        altTime.value = '';
+        autoScaleCheckbox.checked = true;
+        updateAltPreview();
+        changeCupPanel.classList.remove('hidden');
+        changeCupTrigger.classList.add('hidden');
+      } else {
+        changeCupPanel.classList.add('hidden');
+        changeCupTrigger.classList.remove('hidden');
+      }
+    }
+
+    function handleAltCupSizeChange() {
+      const newSize = parseFloat(altCupSize.value);
+      if (altBrewMethod.value === 'instant' && autoScaleCheckbox.checked && newSize > 0 && profile && profile.spoons) {
+        const ratio = profile.spoons / profile.cupSize;
+        const scaled = Math.max(0.5, Math.round((newSize * ratio) * 2) / 2);
+        altSpoons.value = scaled;
+      }
+      updateAltPreview();
+    }
+
+    altBrewMethod.addEventListener('change', () => {
+      toggleBrewInputs('alt', altBrewMethod.value, true);
+      updateAltPreview();
+    });
+    altBrewStrength.addEventListener('change', updateAltPreview);
+    altCupSize.addEventListener('input', handleAltCupSizeChange);
+    altSpoons.addEventListener('input', () => { autoScaleCheckbox.checked = false; updateAltPreview(); });
+    altShots.addEventListener('input', updateAltPreview);
+
+    function updateAltPreview() {
+      const brewMethod = altBrewMethod.value;
+      const brewStrength = altBrewStrength.value;
+      const size = parseFloat(altCupSize.value);
+      const sp = parseFloat(altSpoons.value);
+      const sh = parseFloat(altShots.value);
+      const method = BREW_METHODS[brewMethod];
+
+      if (!size || size <= 0 ||
+          (method.unitType === 'spoons' && (!sp || sp <= 0)) ||
+          (method.unitType === 'shots' && (!sh || sh <= 0))) {
+        altPreview.textContent = 'Enter a valid cup size and amount.';
+        return;
+      }
+
+      const stats = buildCupStats({
+        brewMethod,
+        brewStrength,
+        cupSize: size,
+        spoons: sp,
+        shots: sh,
+        username: profile.username
+      });
+      altPreview.innerHTML = `
+        <strong>Estimated Cup:</strong> ${stats.brewLabel} (${stats.strengthLabel}) • ${stats.detailText} =
+        <strong>${stats.caffeine} mg</strong> (${stats.mgPer100} mg/100ml)
+      `;
+    }
+
+    function getCustomTimestampFromAltTime() {
+      const val = altTime.value;
+      const now = new Date();
+      if (!val) return now.getTime();
+      const [hh, mm] = val.split(':').map(Number);
+      const custom = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      return Math.min(custom.getTime(), now.getTime());
+    }
+
+    function applyChangedCup(saveAsUsual, logNow) {
+      const { PROFILE_KEY } = getUserKeys();
+      const brewMethod = altBrewMethod.value;
+      const brewStrength = altBrewStrength.value;
+      const size = parseFloat(altCupSize.value);
+      const sp = parseFloat(altSpoons.value);
+      const sh = parseFloat(altShots.value);
+      const method = BREW_METHODS[brewMethod];
+
+      if (!size || size <= 0 ||
+          (method.unitType === 'spoons' && (!sp || sp <= 0)) ||
+          (method.unitType === 'shots' && (!sh || sh <= 0))) return;
+
+      const alteredCup = buildCupStats({
+        brewMethod,
+        brewStrength,
+        cupSize: size,
+        spoons: sp,
+        shots: sh,
+        username: profile.username
+      });
+
+      if (saveAsUsual) {
+        profile = alteredCup;
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      }
+      if (logNow) {
+        logCupEntry(alteredCup, getCustomTimestampFromAltTime());
+      }
+
+      toggleChangeCup(false);
+      renderTracker();
+    }
+
+    function addUsualCup() {
+      if (!profile) return;
+      logCupEntry(profile, Date.now());
+      renderTracker();
+    }
+
+    function logCupEntry(cupStats, customTimestamp = Date.now()) {
+      const { DAILY_KEY, RECENT_KEY } = getUserKeys();
+      const todayKey = toLocalDateKey(new Date());
+      if (dailyData.dateKey !== todayKey) {
+        dailyData = { dateKey: todayKey, date: new Date().toDateString(), cups: [] };
+      }
+
+      const timeStr = new Date(customTimestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const entry = {
+        timestamp: customTimestamp,
+        time: timeStr,
+        caffeine: cupStats.caffeine,
+        cupSize: cupStats.cupSize,
+        spoons: cupStats.spoons || null,
+        shots: cupStats.shots || null,
+        brewMethod: cupStats.brewMethod || 'instant',
+        brewLabel: cupStats.brewLabel || 'Instant',
+        brewStrength: cupStats.brewStrength || 'standard',
+        strengthLabel: cupStats.strengthLabel || 'Standard',
+        detailText: cupStats.detailText || `${cupStats.cupSize} ml`
+      };
+
+      dailyData.cups.push(entry);
+      dailyData.cups.sort((a, b) => getCupTimestamp(b, todayKey) - getCupTimestamp(a, todayKey));
+
+      // Maintain 48h rolling cups list for accurate half-life tracking
+      const cutoff = Date.now() - 48 * 3600 * 1000;
+      recentCups = recentCups.filter(c => c.timestamp >= cutoff);
+      recentCups.push({ timestamp: customTimestamp, caffeine: cupStats.caffeine, dateKey: todayKey });
+
+      localStorage.setItem(DAILY_KEY, JSON.stringify(dailyData));
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recentCups));
+      syncTodayToWeekly();
+    }
+
+    function removeCup(index) {
+      const { DAILY_KEY, RECENT_KEY } = getUserKeys();
+      const removed = dailyData.cups[index];
+      dailyData.cups.splice(index, 1);
+
+      if (removed) {
+        const ts = getCupTimestamp(removed, dailyData.dateKey);
+        const rIdx = recentCups.findIndex(c => c.timestamp === ts && c.caffeine === removed.caffeine);
+        if (rIdx !== -1) recentCups.splice(rIdx, 1);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(recentCups));
+      }
+
+      localStorage.setItem(DAILY_KEY, JSON.stringify(dailyData));
+      syncTodayToWeekly();
+      renderTracker();
+    }
+
+    function resetDay() {
+      const { DAILY_KEY, RECENT_KEY } = getUserKeys();
+      const todayKey = dailyData.dateKey || toLocalDateKey(new Date());
+      dailyData.cups = [];
+      recentCups = recentCups.filter(c => c.dateKey !== todayKey);
+      localStorage.setItem(DAILY_KEY, JSON.stringify(dailyData));
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recentCups));
+      syncTodayToWeekly();
+      renderTracker();
+    }
+
+    function clearWeeklyHistory() {
+      const { WEEKLY_KEY } = getUserKeys();
+      if (!confirm('Clear all saved past weeks for this account? Today’s cups will remain.')) return;
+      weeklyHistory = {};
+      localStorage.removeItem(WEEKLY_KEY);
+      syncTodayToWeekly();
+      renderWeekly();
+    }
+
+    function formatUsualSummary(p) {
+      const brew = p.brewLabel || 'Instant';
+      const strength = p.strengthLabel || 'Standard';
+      if (p.detailText) return `${brew} (${strength}) • ${p.detailText} • ${p.caffeine} mg`;
+      return `${brew} (${strength}) • ${p.cupSize} ml • ${p.spoons} tsp • ${p.caffeine} mg`;
+    }
+
+    function renderTracker() {
+      document.getElementById('cupSummary').textContent = formatUsualSummary(profile);
+      document.getElementById('addBtnSub').textContent =
+        `Adds +${profile.caffeine} mg (${profile.brewLabel || 'Instant'}, ${profile.strengthLabel || 'Standard'})`;
+
+      const total = dailyData.cups.reduce((sum, c) => sum + c.caffeine, 0);
+      const count = dailyData.cups.length;
+
+      document.getElementById('totalMg').textContent = total;
+      document.getElementById('cupsCount').textContent =
+        `${count} ${count === 1 ? 'cup' : 'cups'} today`;
+
+      const pct = Math.min((total / 600) * 100, 100);
+      const barFill = document.getElementById('barFill');
+      const badge = document.getElementById('levelBadge');
+      const statusMsg = document.getElementById('statusMsg');
+      const lvl = getLevelInfo(total);
+
+      barFill.style.width = pct + '%';
+      barFill.style.backgroundColor = lvl.color;
+      badge.style.backgroundColor = lvl.color;
+      badge.textContent = lvl.label;
+
+      if (total < 200) {
+        statusMsg.textContent = total === 0
+          ? 'No coffee logged today. Tap the button above when you have your first cup!'
+          : `Light intake (${200 - total} mg remaining before Medium zone).`;
+      } else if (total <= 400) {
+        statusMsg.textContent = `Moderate intake (${400 - total} mg remaining before the 400 mg daily limit).`;
+      } else {
+        statusMsg.textContent = `High intake! You are ${total - 400} mg over the 400 mg daily guideline. Consider water or decaf.`;
+      }
+
+      renderHalfLifeAndSleep();
+
+      const logList = document.getElementById('logList');
+      if (count === 0) {
+        logList.innerHTML = '<li class="subtitle">No cups logged yet today.</li>';
+        return;
+      }
+
+      logList.innerHTML = dailyData.cups.map((cup, idx) => {
+        const brewText = cup.brewLabel ? `${cup.brewLabel}, ` : '';
+        const detail = cup.detailText || `${cup.cupSize} ml${cup.spoons ? `, ${cup.spoons} tsp` : ''}`;
+        return `
+          <li class="log-item">
+            <div>
+              <strong>Cup #${count - idx} — ${cup.caffeine} mg</strong>
+              <div class="log-meta">${cup.time} • ${brewText}${cup.strengthLabel} (${detail})</div>
+            </div>
+            <button class="delete-cup" onclick="removeCup(${idx})" title="Remove">✕</button>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function renderWeekly() {
+      syncTodayToWeekly();
+
+      const today = new Date();
+      const todayKey = toLocalDateKey(today);
+      const bounds = getWeekBounds(today);
+      const currentWeek = weeklyHistory[bounds.weekKey];
+
+      document.getElementById('currentWeekRange').textContent =
+        formatWeekLabel(bounds.weekKey, bounds.endKey);
+
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const dayBars = [];
+      let weekTotalMg = 0;
+      let weekTotalCups = 0;
+      let maxDayMg = 400;
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(bounds.monday);
+        d.setDate(bounds.monday.getDate() + i);
+        const key = toLocalDateKey(d);
+        const entry = currentWeek.days[key] || { totalMg: 0, cups: 0 };
+        weekTotalMg += entry.totalMg;
+        weekTotalCups += entry.cups;
+        if (entry.totalMg > maxDayMg) maxDayMg = entry.totalMg;
+        dayBars.push({ name: dayNames[i], key, isToday: key === todayKey, totalMg: entry.totalMg });
+      }
+
+      const dayOfWeek = today.getDay() === 0 ? 7 : today.getDay();
+      const currentAvg = Math.round(weekTotalMg / dayOfWeek);
+      const weekLvl = getLevelInfo(currentAvg);
+
+      document.getElementById('weekTotalMg').textContent = `${weekTotalMg.toLocaleString()} mg`;
+      document.getElementById('weekAvgMg').textContent = `${currentAvg} mg`;
+      document.getElementById('weekTotalCups').textContent = weekTotalCups;
+
+      const weekBadge = document.getElementById('weekBadge');
+      weekBadge.style.backgroundColor = weekLvl.color;
+      weekBadge.textContent = `${weekLvl.label} AVG`;
+
+      document.getElementById('chart7Day').innerHTML = dayBars.map(bar => {
+        const heightPct = bar.totalMg === 0 ? 0 : Math.max(6, Math.round((bar.totalMg / maxDayMg) * 100));
+        const lvl = getLevelInfo(bar.totalMg);
+        return `
+          <div class="day-col">
+            <span class="day-mg">${bar.totalMg > 0 ? bar.totalMg : ''}</span>
+            <div class="day-bar-track">
+              <div class="day-bar" style="height:${heightPct}%; background:${lvl.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('chartDayNames').innerHTML = dayBars.map(bar => `
+        <div class="day-name ${bar.isToday ? 'today' : ''}">${bar.name}</div>
+      `).join('');
+
+      renderWeeklyInsights(dayBars, currentWeek, bounds, dayOfWeek);
+      renderStreaksAndAchievements();
+
+      const sortedWeeks = Object.values(weeklyHistory).sort((a, b) =>
+        b.weekKey.localeCompare(a.weekKey)
+      );
+
+      const historyList = document.getElementById('weeklyHistoryList');
+      if (sortedWeeks.length === 0) {
+        historyList.innerHTML = '<li class="subtitle">No weekly records yet.</li>';
+        return;
+      }
+
+      historyList.innerHTML = sortedWeeks.map(wk => {
+        const isCurrent = wk.weekKey === bounds.weekKey;
+        const dayValues = Object.values(wk.days || {});
+        const totalMg = dayValues.reduce((s, d) => s + (d.totalMg || 0), 0);
+        const totalCups = dayValues.reduce((s, d) => s + (d.cups || 0), 0);
+        const avgDivisor = isCurrent ? dayOfWeek : 7;
+        const avgMg = Math.round(totalMg / avgDivisor);
+        const lvl = getLevelInfo(avgMg);
+
+        return `
+          <li class="log-item">
+            <div>
+              <strong>${isCurrent ? 'This Week' : formatWeekLabel(wk.weekKey, wk.endKey)}</strong>
+              <div class="log-meta">
+                ${isCurrent ? formatWeekLabel(wk.weekKey, wk.endKey) + ' • ' : ''}
+                <strong>${totalMg.toLocaleString()} mg total</strong> • ${totalCups} cups • ~${avgMg} mg/day
+              </div>
+            </div>
+            <span class="badge badge-sm" style="background:${lvl.color};">${lvl.label}</span>
+          </li>
+        `;
+      }).join('');
+    }
+
+    // ---------------- BOOTSTRAP ----------------
+    async function bootApp() {
+      if (FIREBASE_CONFIG) {
+        try {
+          const appMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js');
+          fbAuthMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js');
+          fbDbMod = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+
+          const app = appMod.initializeApp(FIREBASE_CONFIG);
+          fbAuth = fbAuthMod.getAuth(app);
+          fbDb = fbDbMod.getFirestore(app);
+
+          document.getElementById('authModePill').textContent = 'Connected to Google / Firebase Auth + Firestore';
+
+          fbAuthMod.onAuthStateChanged(fbAuth, (user) => {
+            if (user) {
+              onUserSignedIn({
+                uid: user.uid,
+                email: user.email,
+                provider: 'firebase'
+              });
+            } else {
+              showAuthScreen();
+            }
+          });
+          return;
+        } catch (err) {
+          showAuthError('Could not load Firebase: ' + err.message);
+        }
+      }
+
+      const savedSession = JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY));
+      if (savedSession && savedSession.email) {
+        onUserSignedIn(savedSession);
+      } else {
+        showAuthScreen();
+      }
+    }
+
+    bootApp();
+  </script>
+</body>
+</html>
