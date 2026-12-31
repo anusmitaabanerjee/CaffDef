@@ -1,48 +1,29 @@
-# CaffDef ☕🍵
+# CaffDef
 
-Track your caffeine from coffee and tea, see how it may affect your sleep, and keep up with your CaffBuddies.
+A caffeine tracker for coffee and tea drinkers, with sleep estimates and friendly competition.
 
 **Live app:** https://caffdef-27861.web.app
 
 ## Features
-
-- **Log drinks:** coffee (instant, espresso, filter, cold brew), tea by leaf type, quick add and your own saved drinks
-- **Sleep impact:** estimated caffeine left now and at bedtime
-- **Insights:** weekly chart, streaks, achievements and a shareable recap
-- **CaffBuddies:** find people, send requests, view dashboards, send nudges and see a streak leaderboard
-- **Profile:** avatar, display name, bio, favourite drink, daily limit and default theme
-- **Privacy:** share only your streak, hide from search, block, report or delete your account
-- **Extras:** coffee and tea themes, dark mode, sync across devices and add to home screen
+- Log coffee, tea, quick-add and custom drinks
+- Daily limit meter, half-life curve and bedtime estimate
+- Weekly insights, streaks and achievements
+- CaffBuddies: requests, nudges, cheers, block and report
+- Challenges, 7-day duels, badges and weekly awards
+- A tea plant that grows while you stay within your limit
+- Dark mode, privacy option, first-time guide, installable on phones
 
 ## Built with
+HTML, CSS, plain JavaScript, Firebase Authentication, Cloud Firestore and Firebase Hosting.
 
-HTML, CSS and JavaScript, with Firebase Authentication, Cloud Firestore and Firebase Hosting.
-
-## Files
-
-| File | What it does |
-|---|---|
-| `index.html` | Main app |
-| `caffdef-fix.js` | Firebase sign-up, usernames and friend requests |
-| `caffdef-tea.js` | Tea theme |
-| `caffdef-menu.js` | Buddy dashboard, menu and username change |
-| `caffdef-profile.js` | Profile customisation |
-| `caffdef-find.js` | Find CaffBuddies |
-| `caffdef-plus.js` | Sync, nudges, leaderboard, quick add and account tools |
-| `caffdef-polish.js` | Dark mode, custom drinks, block and report |
-| `manifest.json`, icons | Home screen install |
-| `rules.txt` | Firestore security rules |
-
-The scripts must load in the order listed above.
-
-## Run it yourself
-
-1. Create a Firebase project and put its config in `index.html`.
-2. Enable Email/Password (and optionally Google) sign-in.
-3. Create a Firestore database and publish `rules.txt`. If its ID is not `default`, update `getFirestore` in `index.html`.
-4. Run locally with VS Code Live Server.
-5. Change the project ID in `.firebaserc`, make sure `firebase.json` points to the folder with `index.html`, then deploy with `firebase deploy --only hosting`.
+## Run your own copy
+1. Create a Firebase project. Enable Email/Password and Google sign-in, and create a Firestore database with the ID `default`.
+2. Replace `FIREBASE_CONFIG` in `index.html` with your project's config.
+3. Publish the rules from `firestore.rules` in the Firebase console.
+4. Serve locally with `firebase serve --only hosting`, or deploy:
+   ```
+   firebase deploy --only hosting --project YOUR_PROJECT_ID
+   ```
 
 ## Note
-
-All caffeine and sleep figures are rough estimates, not medical advice. A general guide for healthy adults is up to about 400 mg a day, and about 200 mg if pregnant.
+Caffeine and sleep figures are rough estimates, not medical advice.
