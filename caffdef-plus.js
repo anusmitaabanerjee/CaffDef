@@ -61,7 +61,7 @@
   const banner = document.createElement('div');
   banner.className = 'msg-success hidden';
   userBar.after(banner);
-  const NUDGES = { break: '☕ Take a break!', water: '💧 Drink some water', sleep: '🌙 Sleep well, ease off the caffeine' };
+  const NUDGES = { break: '☕ Take a break!', water: '💧 Drink some water', sleep: '🌙 Sleep well, ease off the caffeine', cheer: '👏 Cheers, well done!' };
   const start = () => {
     stop(); gone = false;
     const uid = currentUser.uid;
