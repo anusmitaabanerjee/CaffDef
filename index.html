@@ -766,6 +766,11 @@
       margin: 4px 0 0;
     }
   </style>
+  <style>
+  .booting #authScreen { display: none; }
+  .booting .app::after { content: "Loading..."; text-align: center; }
+</style>
+<script>document.documentElement.classList.add('booting');</script>
 </head>
 <body>
 
@@ -3410,5 +3415,11 @@
     bootApp();
   </script>
   <script src="caffdef-fix.js"></script>
+<script src="caffdef-tea.js"></script>
+<script src="caffdef-menu.js"></script>
+<script src="caffdef-profile.js?v=2"></script>
+<script src="caffdef-find.js"></script>
+<script src="caffdef-plus.js"></script>
+<script src="caffdef-polish.js"></script>
 </body>
 </html>

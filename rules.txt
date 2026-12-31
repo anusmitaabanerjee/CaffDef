@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function pair(a, b) { return a < b ? a + '__' + b : b + '__' + a; }
+    function owns(name, uid) {
+      return get(/databases/$(database)/documents/usernames/$(name)).data.uid == uid;
+    }
+    function buddies(a, b) {
+      return get(/databases/$(database)/documents/caffBuddies/$(pair(a, b))).data.status == 'accepted';
+    }
+    match /usernames/{name} {
+      allow get, list: if signedIn();
+      allow create: if signedIn() && name.matches('^[a-z0-9_]{3,20}$')
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['old']);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || buddies(request.auth.uid, uid));
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && owns(request.resource.data.username, uid);
+      allow delete: if signedIn() && request.auth.uid == uid;
+      match /private/{doc} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+    match /nudges/{id} {
+      allow read, delete: if signedIn() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create, update: if signedIn() && request.resource.data.from == request.auth.uid
+        && id == request.auth.uid + '__' + request.resource.data.to
+        && request.resource.data.type in ['break', 'water', 'sleep']
+        && buddies(request.auth.uid, request.resource.data.to);
+    }
+    match /caffBuddies/{id} {
+      allow get: if signedIn() && request.auth.uid in id.split('__');
+      allow list: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.senderUid == request.auth.uid
+        && request.resource.data.receiverUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && id == pair(request.auth.uid, request.resource.data.receiverUid)
+        && request.resource.data.pairId == id
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.participants.hasAll([request.auth.uid, request.resource.data.receiverUid])
+        && owns(request.resource.data.senderUsername, request.auth.uid)
+        && owns(request.resource.data.receiverUsername, request.resource.data.receiverUid);
+      allow update: if signedIn() && resource.data.receiverUid == request.auth.uid
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if signedIn() && request.auth.uid in resource.data.participants;
+    }
+  }
+}
